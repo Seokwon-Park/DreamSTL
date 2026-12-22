@@ -10,7 +10,6 @@
 #include "Algorithm.h"
 #include "Core.h"
 #include "DefaultAllocator.h"
-#include "ContiguousIterator.h"
 
 namespace DreamSTL
 {
@@ -23,8 +22,9 @@ namespace DreamSTL
 		using AllocatorType = Allocator;
 		using SizeType = typename Allocator::SizeType;
 
-		using Iterator = ContiguousIterator<T>;          
-		using ConstIterator = ContiguousIterator<const T>;
+		// 클래스로 감싸면 MSVC가 합산 같은 루프를 SIMD로 바꾸지 못해서 포인터를 그대로 쓴다
+		using Iterator = T*;
+		using ConstIterator = const T*;
 
 	public:
 		// 생성 / 소멸
@@ -58,10 +58,10 @@ namespace DreamSTL
 
 		// 반복자 (범위 기반 for 지원)
 		// 이름이 소문자 begin/end여야 for (auto& x : arr)가 동작함
-		[[nodiscard]] Iterator      begin() noexcept { return Iterator(data); }
-		[[nodiscard]] ConstIterator begin() const noexcept { return ConstIterator(data); }
-		[[nodiscard]] Iterator      end() noexcept { return Iterator(data + size); }
-		[[nodiscard]] ConstIterator end() const noexcept { return ConstIterator(data + size); }
+		[[nodiscard]] Iterator      begin() noexcept { return data; }
+		[[nodiscard]] ConstIterator begin() const noexcept { return data; }
+		[[nodiscard]] Iterator      end() noexcept { return data + size; }
+		[[nodiscard]] ConstIterator end() const noexcept { return data + size; }
 
 		// 크기 / 용량
 		[[nodiscard]] SizeType Size() const noexcept { return size; }
