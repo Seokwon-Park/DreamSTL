@@ -78,6 +78,7 @@ namespace DreamSTL
 
 	template<typename T>
 	template<typename U>
+		requires std::is_same_v<std::remove_const_t<T>, std::remove_const_t<U>>
 	inline ContiguousIterator<T>::difference_type ContiguousIterator<T>::operator-(const ContiguousIterator<U>& _other) const noexcept
 	{
 		return ptr - _other.Get();
@@ -85,6 +86,7 @@ namespace DreamSTL
 
 	template<typename T>
 	template<typename U>
+		requires std::is_same_v<std::remove_const_t<T>, std::remove_const_t<U>>
 	inline bool ContiguousIterator<T>::operator==(const ContiguousIterator<U>& _other) const noexcept
 	{
 		return ptr == _other.Get();
@@ -92,6 +94,7 @@ namespace DreamSTL
 
 	template<typename T>
 	template<typename U>
+		requires std::is_same_v<std::remove_const_t<T>, std::remove_const_t<U>>
 	inline std::strong_ordering ContiguousIterator<T>::operator<=>(const ContiguousIterator<U>& _other) const noexcept
 	{
 		return ptr <=> _other.Get();

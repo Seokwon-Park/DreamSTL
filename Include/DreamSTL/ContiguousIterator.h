@@ -43,7 +43,7 @@ namespace DreamSTL
 		ContiguousIterator& operator--() noexcept;
 		ContiguousIterator  operator--(int) noexcept;
 
-		// 산술 연산자
+		// 산술 연산자 
 		ContiguousIterator& operator+=(difference_type _offset) noexcept;
 		ContiguousIterator& operator-=(difference_type _offset) noexcept;
 
@@ -58,13 +58,16 @@ namespace DreamSTL
 
 		// it1 - it2 (Iterator와 ConstIterator 사이도 가능)
 		template<typename U>
+			requires std::is_same_v<std::remove_const_t<T>, std::remove_const_t<U>>
 		[[nodiscard]] difference_type operator-(const ContiguousIterator<U>& _other) const noexcept;
 
 		// 비교 (!=, <, <=, >, >=는 자동 생성)
 		template<typename U>
+			requires std::is_same_v<std::remove_const_t<T>, std::remove_const_t<U>>
 		[[nodiscard]] bool operator==(const ContiguousIterator<U>& _other) const noexcept;
 
 		template<typename U>
+			requires std::is_same_v<std::remove_const_t<T>, std::remove_const_t<U>>
 		[[nodiscard]] std::strong_ordering operator<=>(const ContiguousIterator<U>& _other) const noexcept;
 
 		// 내부 포인터

@@ -5,7 +5,9 @@
 #include <new>
 #include <type_traits>
 #include <utility>
+#include <cstring>
 
+#include "Algorithm.h"
 #include "Core.h"
 #include "DefaultAllocator.h"
 #include "ContiguousIterator.h"

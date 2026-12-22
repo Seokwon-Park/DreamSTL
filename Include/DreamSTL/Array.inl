@@ -200,63 +200,42 @@ namespace DreamSTL
 	template<typename T, typename Allocator>
 	inline void Array<T, Allocator>::Resize(SizeType _newSize)
 	{
-		if (_newSize > size)
+		if (_newSize <= size)
 		{
-			if (_newSize > capacity)
-			{
-				Reserve(CalculateGrowth(_newSize));
-			}
-			for (SizeType i = size; i < _newSize; ++i)
-			{
-				new (&data[i]) T();
-			}
+			DestroyRange(data + _newSize, data + size);
 			size = _newSize;
+			return;
 		}
-		else if (_newSize < size)
+
+		if (_newSize > capacity)
 		{
-			if constexpr (!std::is_trivially_destructible_v<T>)
-			{
-				for (SizeType i = _newSize; i < size; ++i)
-				{
-					data[i].~T();
-				}
-			}
-			size = _newSize;
+			Reserve(CalculateGrowth(_newSize));
 		}
+
+		ConstructDefault(data + size, data + _newSize);
+		size = _newSize;
 	}
 
 	template<typename T, typename Allocator>
 	inline void Array<T, Allocator>::Resize(SizeType _newSize, const T& _value)
 	{
-		if (_newSize > size)
+		if (_newSize <= size)
 		{
-			if (_newSize > capacity)
-			{
-				T copy(_value);
-				Reserve(CalculateGrowth(_newSize));
-				for (SizeType i = size; i < _newSize; ++i)
-				{
-					new (&data[i]) T(copy);
-				}
-			}
-			else
-			{
-				for (SizeType i = size; i < _newSize; ++i)
-				{
-					new (&data[i]) T(_value);
-				}
-			}
-		}
-		else if (_newSize < size)
-		{
-			if constexpr (!std::is_trivially_destructible_v<T>)
-			{
-				for (SizeType i = _newSize; i < size; ++i)
-				{
-					data[i].~T();
-				}
-			}
+			DestroyRange(data + _newSize, data + size);
 			size = _newSize;
+			return;
+		}
+
+		if (_newSize > capacity)
+		{
+			// _value가 이 배열의 원소일 수 있으므로, 옛 버퍼가 해제되기 전에 복사해 둔다
+			T copy(_value);
+			Reserve(CalculateGrowth(_newSize));
+			ConstructFill(data + size, data + _newSize, copy);
+		}
+		else
+		{
+			ConstructFill(data + size, data + _newSize, _value);
 		}
 		size = _newSize;
 	}
@@ -330,11 +309,15 @@ namespace DreamSTL
 			Reserve(CalculateGrowth(size + 1));
 		}
 
-		new (&data[size]) T(std::move(data[size - 1]));
-
-		for (SizeType i = size - 1; i >= _index + 1; --i)
+		if constexpr (std::is_trivially_copyable_v<T>)
 		{
-			data[i] = std::move(data[i - 1]);
+			std::memmove(data + _index + 1, data + _index, sizeof(T) * (size - _index));
+		}
+		else
+		{
+			new (&data[size]) T(std::move(data[size - 1]));
+
+			MoveBackward(data + _index, data + size - 1, data + size);
 		}
 
 		data[_index] = std::move(moved);
@@ -357,10 +340,8 @@ namespace DreamSTL
 	inline void Array<T, Allocator>::RemoveAt(SizeType _index)
 	{
 		DS_ASSERT(_index < size);
-		for (SizeType i = _index; i < size - 1; i++)
-		{
-			data[i] = std::move(data[i + 1]);
-		}
+
+		MoveForward(data + _index + 1, data + size, data + _index);
 		Pop();
 	}
 
@@ -378,14 +359,14 @@ namespace DreamSTL
 	template<typename T, typename Allocator>
 	inline Array<T, Allocator>::SizeType Array<T, Allocator>::Find(const T& _value) const
 	{
-		for (SizeType i = 0; i < size; ++i)
-		{
-			if (data[i] == _value)
-			{
-				return i;
-			}
-		}
-		return InvalidIndex;
+		const T* first = data;
+		const T* last = data + size;
+		const T* found = DreamSTL::Find(first, last, _value);
+
+		if (found == last)
+			return InvalidIndex;
+
+		return static_cast<SizeType>(found - first);
 	}
 
 	template<typename T, typename Allocator>
