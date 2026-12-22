@@ -2,9 +2,12 @@
 #include <bit>
 #include <cstddef>
 #include <cstring>
+#include <functional>
 #include <new>
 #include <type_traits>
 #include <utility>
+
+#include "Core.h"
 
 // SSE2는 모든 x64 CPU에 있으므로 실행 중에 지원 여부를 확인할 필요가 없다.
 #if defined(_M_X64) || defined(__x86_64__)
@@ -230,5 +233,155 @@ namespace DreamSTL
 				_first->~T();
 			}
 		}
+	}
+
+	namespace Detail
+	{
+		inline constexpr std::ptrdiff_t InsertionSortThreshold = 16;
+
+		// 삽입 정렬: 앞쪽은 항상 정렬된 상태로 두고, 다음 원소를 알맞은 자리에 끼워 넣는다.
+		// O(n^2)이지만 원소가 적으면 가장 빠르다.
+		template<typename T, typename Compare>
+		void InsertionSort(T* _first, T* _last, Compare& _compare)
+		{
+			if (_first == _last)
+				return;
+
+			for (T* cur = _first + 1; cur != _last; ++cur)
+			{
+				if (!_compare(*cur, *(cur - 1)))
+					continue;   // 이미 제자리
+
+				T value(std::move(*cur));
+				T* hole = cur;
+				do
+				{
+					*hole = std::move(*(hole - 1));
+					--hole;
+				} while (hole != _first && _compare(value, *(hole - 1)));
+
+				*hole = std::move(value);
+			}
+		}
+
+		// _root의 원소를 자식보다 작지 않은 자리까지 아래로 내린다 (최대 힙)
+		template<typename T, typename Compare>
+		void SiftDown(T* _first, std::ptrdiff_t _root, std::ptrdiff_t _count, Compare& _compare)
+		{
+			T value(std::move(_first[_root]));
+			for (;;)
+			{
+				std::ptrdiff_t child = _root * 2 + 1;
+				if (child >= _count)
+					break;
+				if (child + 1 < _count && _compare(_first[child], _first[child + 1]))
+					++child;   // 두 자식 중 큰 쪽
+				if (!_compare(value, _first[child]))
+					break;
+
+				_first[_root] = std::move(_first[child]);
+				_root = child;
+			}
+			_first[_root] = std::move(value);
+		}
+
+		// 힙 정렬: 퀵소트보다 느리지만 어떤 입력이든 O(n log n)이 보장된다.
+		template<typename T, typename Compare>
+		void HeapSort(T* _first, T* _last, Compare& _compare)
+		{
+			using std::swap;
+			const std::ptrdiff_t count = _last - _first;
+
+			for (std::ptrdiff_t root = count / 2 - 1; root >= 0; --root)
+				SiftDown(_first, root, count, _compare);
+
+			for (std::ptrdiff_t end = count - 1; end > 0; --end)
+			{
+				swap(_first[0], _first[end]);   // 가장 큰 원소를 맨 뒤로
+				SiftDown(_first, 0, end, _compare);
+			}
+		}
+
+		// 세 원소를 제자리에서 정렬한다: *_a <= *_b <= *_c
+		template<typename T, typename Compare>
+		void SortThree(T* _a, T* _b, T* _c, Compare& _compare)
+		{
+			using std::swap;
+			if (_compare(*_b, *_a)) swap(*_a, *_b);
+			if (_compare(*_c, *_b))
+			{
+				swap(*_b, *_c);
+				if (_compare(*_b, *_a)) swap(*_a, *_b);
+			}
+		}
+
+		// 처음, 가운데, 마지막 원소의 중간값을 기준으로 구간을 나누고, 기준값의 최종 위치를 반환한다.
+		// 결과: [기준값 이하] 기준값 [기준값 이상]. 원소가 3개 이상이어야 한다.
+		template<typename T, typename Compare>
+		[[nodiscard]] T* Partition(T* _first, T* _last, Compare& _compare)
+		{
+			using std::swap;
+			T* mid = _first + (_last - _first) / 2;
+			SortThree(_first, mid, _last - 1, _compare);
+
+			T* pivot = _last - 2;
+			swap(*mid, *pivot);   // 나누는 동안 기준값을 끝에서 두 번째 자리에 치워 둔다
+
+			// *_first <= 기준값이고 왼쪽 탐색은 기준값 자신을 만나면 멈춘다. 그래서 범위 검사가 필요 없다.
+			// 여기서 assert가 나면 비교 함수가 잘못된 것이다 (예: < 대신 <= 사용).
+			T* left = _first;
+			T* right = pivot;
+			for (;;)
+			{
+				do { ++left; DS_ASSERT(left <= pivot); } while (_compare(*left, *pivot));
+				do { --right; DS_ASSERT(right >= _first); } while (_compare(*pivot, *right));
+
+				if (left >= right)
+					break;
+				swap(*left, *right);
+			}
+			if (left != pivot)
+				swap(*left, *pivot);
+			return left;
+		}
+
+		template<typename T, typename Compare>
+		void IntroSort(T* _first, T* _last, int _depthLimit, Compare& _compare)
+		{
+			while (_last - _first > InsertionSortThreshold)
+			{
+				if (_depthLimit == 0)
+				{
+					HeapSort(_first, _last, _compare);   // 계속 한쪽으로 치우쳐 나뉘고 있다
+					return;
+				}
+				--_depthLimit;
+
+				T* pivot = Partition(_first, _last, _compare);
+
+				// 작은 쪽만 재귀하고 큰 쪽은 반복문으로 처리한다
+				if (pivot - _first < _last - (pivot + 1))
+				{
+					IntroSort(_first, pivot, _depthLimit, _compare);
+					_first = pivot + 1;
+				}
+				else
+				{
+					IntroSort(pivot + 1, _last, _depthLimit, _compare);
+					_last = pivot;
+				}
+			}
+			InsertionSort(_first, _last, _compare);
+		}
+	}
+
+	// [_first, _last)를 정렬한다. 기본은 오름차순이며, _compare(a, b)는 a가 b보다 앞에 와야 할 때만 true.
+	// 같은 값끼리의 원래 순서는 유지되지 않는다(불안정 정렬).
+	template<typename T, typename Compare = std::less<>>
+	void Sort(T* _first, T* _last, Compare _compare = {})
+	{
+		const std::size_t count = static_cast<std::size_t>(_last - _first);
+		const int depthLimit = 2 * static_cast<int>(std::bit_width(count));
+		Detail::IntroSort(_first, _last, depthLimit, _compare);
 	}
 }
