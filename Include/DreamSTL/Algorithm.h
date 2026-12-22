@@ -112,6 +112,27 @@ namespace DreamSTL
 			return Detail::FindScalar(_first, _last, _value);
 	}
 
+	// [_first, _last)와 _otherFirst부터 같은 개수의 원소가 모두 같은지 비교한다.
+	// 두 구간의 길이가 같은지는 부르는 쪽에서 먼저 확인해야 한다.
+	template<typename T>
+	[[nodiscard]] bool Equal(const T* _first, const T* _last, const T* _otherFirst)
+	{
+		if constexpr (Detail::IsBitwiseComparable<T>)
+		{
+			const std::size_t count = static_cast<std::size_t>(_last - _first);
+			return count == 0 || std::memcmp(_first, _otherFirst, sizeof(T) * count) == 0;
+		}
+		else
+		{
+			for (; _first != _last; ++_first, ++_otherFirst)
+			{
+				if (!(*_first == *_otherFirst))
+					return false;
+			}
+			return true;
+		}
+	}
+
 	// [_first, _last)를 _destLast에서 끝나는 자리로 이동 대입한다. 뒤에서부터 옮기므로
 	// 목적지가 원본보다 뒤쪽이면 겹쳐도 안전하다. 옮긴 구간의 시작 주소를 반환한다.
 	// 주의: 목적지에는 이미 살아 있는 객체가 있어야 한다(생성이 아니라 대입).

@@ -424,13 +424,7 @@ namespace DreamSTL
 	template<typename T, typename Allocator>
 	inline bool Array<T, Allocator>::operator==(const Array& _other) const
 	{
-		if (size != _other.size) return false;
-
-		for (SizeType i = 0; i < size; ++i)
-		{
-			if (!(data[i] == _other.data[i])) return false;
-		}
-		return true;
+		return size == _other.size && Equal(data, data + size, _other.data);
 	}
 
 	template<typename T, typename Allocator>

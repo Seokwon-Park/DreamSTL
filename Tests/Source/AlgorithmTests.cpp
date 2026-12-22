@@ -1,5 +1,6 @@
 // Tests/Source/AlgorithmTests.cpp
 #include <cstdint>
+#include <cstring>
 #include <limits>
 #include <string>
 #include <vector>
@@ -155,4 +156,64 @@ TEST(MoveForward, EmptyRange)
 	int values[] = { 1, 2 };
 	CHECK(DreamSTL::MoveForward(values + 2, values + 2, values) == values);
 	CHECK(values[0] == 1 && values[1] == 2);
+}
+
+// ---------------------------------------------------------------- Equal
+
+TEST(Equal, DetectsDifferenceAtEveryPosition)
+{
+	// 마지막 원소 하나만 달라도 찾아야 한다. 바이트 수를 잘못 계산하면 뒤쪽을 놓친다.
+	bool ok = true;
+	for (int length = 0; length <= 40; ++length)
+	{
+		std::vector<int> a(static_cast<std::size_t>(length) + 1, 5);
+		std::vector<int> b = a;
+		b.back() = 9;                 // 범위 바로 바깥의 차이는 무시해야 한다
+		ok = ok && DreamSTL::Equal(a.data(), a.data() + length, b.data());
+
+		for (int i = 0; i < length; ++i)
+		{
+			b[static_cast<std::size_t>(i)] = 6;
+			ok = ok && !DreamSTL::Equal(a.data(), a.data() + length, b.data());
+			b[static_cast<std::size_t>(i)] = 5;
+		}
+	}
+	CHECK(ok);
+}
+
+TEST(Equal, FloatUsesOperatorEqual)
+{
+	const float nan = std::numeric_limits<float>::quiet_NaN();
+	const float plusZero[] = { 0.0f };
+	const float minusZero[] = { -0.0f };
+	const float nans[] = { nan };
+	CHECK(DreamSTL::Equal(plusZero, plusZero + 1, minusZero));   // 비트는 다르지만 같다
+	CHECK(!DreamSTL::Equal(nans, nans + 1, nans));               // 비트는 같지만 다르다
+}
+
+TEST(Equal, StructIgnoresPadding)
+{
+	struct Padded
+	{
+		char c;                       // 뒤에 패딩 3바이트
+		int i;
+		bool operator==(const Padded& _other) const { return c == _other.c && i == _other.i; }
+	};
+	Padded a, b;
+	std::memset(&a, 0x00, sizeof(a));
+	std::memset(&b, 0xFF, sizeof(b));
+	a.c = b.c = 'x';
+	a.i = b.i = 7;
+	CHECK(DreamSTL::Equal(&a, &a + 1, &b));
+}
+
+TEST(Equal, NonTrivialAndEmpty)
+{
+	const std::string a[] = { "a", "b" };
+	const std::string b[] = { "a", "c" };
+	CHECK(DreamSTL::Equal(a, a + 1, b));
+	CHECK(!DreamSTL::Equal(a, a + 2, b));
+
+	const int* null = nullptr;
+	CHECK(DreamSTL::Equal(null, null, null));
 }
