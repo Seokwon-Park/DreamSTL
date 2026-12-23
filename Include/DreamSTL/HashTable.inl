@@ -10,13 +10,13 @@ namespace DreamSTL
 
 	template<typename Key, typename Entry, typename EntryKey, typename Hash, typename KeyEqual, typename Allocator>
 	inline HashTable<Key, Entry, EntryKey, Hash, KeyEqual, Allocator>::HashTable(const AllocatorType& _allocator)
-		: entries(_allocator), buckets(_allocator)
+		: entries(_allocator), buckets(_allocator), hashes(_allocator)
 	{
 	}
 
 	template<typename Key, typename Entry, typename EntryKey, typename Hash, typename KeyEqual, typename Allocator>
 	inline HashTable<Key, Entry, EntryKey, Hash, KeyEqual, Allocator>::HashTable(const Hash& _hash, const KeyEqual& _keyEqual, const AllocatorType& _allocator)
-		: entries(_allocator), buckets(_allocator), hash(_hash), keyEqual(_keyEqual)
+		: entries(_allocator), buckets(_allocator), hashes(_allocator), hash(_hash), keyEqual(_keyEqual)
 	{
 	}
 
@@ -26,6 +26,7 @@ namespace DreamSTL
 	inline void HashTable<Key, Entry, EntryKey, Hash, KeyEqual, Allocator>::Reserve(SizeType _count)
 	{
 		entries.Reserve(_count);
+		if constexpr (StoresHash) hashes.Reserve(_count);
 
 		SizeType bucketCount = buckets.IsEmpty() ? MinBucketCount : buckets.Size();
 		while (MaxSizeFor(bucketCount) < _count)
@@ -46,6 +47,7 @@ namespace DreamSTL
 		if (entries.IsEmpty()) return;
 
 		entries.Clear();
+		if constexpr (StoresHash) hashes.Clear();
 
 		// 용량 안에서 다시 채우므로 할당은 없다
 		const SizeType bucketCount = buckets.Size();
@@ -59,12 +61,12 @@ namespace DreamSTL
 	template<typename... Args>
 	inline HashAddResult<typename HashTable<Key, Entry, EntryKey, Hash, KeyEqual, Allocator>::SizeType> HashTable<Key, Entry, EntryKey, Hash, KeyEqual, Allocator>::Emplace(const Key& _key, Args&&... _args)
 	{
+		const std::uint32_t hashValue = MixedHash(_key);
 		SizeType bucket = 0;
 		std::uint32_t info = 0;
 
 		if (!buckets.IsEmpty())
 		{
-			const std::uint64_t hashValue = MixedHash(_key);
 			const Bucket* table = buckets.Data();
 			const Entry* data = entries.Data();
 			bucket = FirstBucket(hashValue);
@@ -87,6 +89,7 @@ namespace DreamSTL
 		// 이 줄 뒤로는 _key가 가리키던 곳이 해제됐을 수 있어 _key를 쓰면 안 된다
 		const SizeType index = entries.Size();
 		entries.Emplace(std::forward<Args>(_args)...);
+		if constexpr (StoresHash) hashes.Add(hashValue);
 
 		if (entries.Size() > MaxSizeFor(buckets.Size()))
 		{
@@ -136,6 +139,7 @@ namespace DreamSTL
 	{
 		entries.Swap(_other.entries);
 		buckets.Swap(_other.buckets);
+		if constexpr (StoresHash) hashes.Swap(_other.hashes);
 		std::swap(hash, _other.hash);
 		std::swap(keyEqual, _other.keyEqual);
 	}
@@ -143,7 +147,7 @@ namespace DreamSTL
 	// ---------------------------------------------------------------- 내부 헬퍼
 
 	template<typename Key, typename Entry, typename EntryKey, typename Hash, typename KeyEqual, typename Allocator>
-	inline std::uint64_t HashTable<Key, Entry, EntryKey, Hash, KeyEqual, Allocator>::MixedHash(const Key& _key) const
+	inline std::uint32_t HashTable<Key, Entry, EntryKey, Hash, KeyEqual, Allocator>::MixedHash(const Key& _key) const
 	{
 		// std::hash<int>가 값을 그대로 돌려주는 라이브러리도 있고, 포인터는 아래 비트가 늘 0이다.
 		// 표의 자리는 아래 비트로 정하므로, 곱해서 위로 모인 정보를 다시 아래로 내린다
@@ -151,14 +155,24 @@ namespace DreamSTL
 		value ^= value >> 32;
 		value *= 0x9E3779B97F4A7C15ull;
 		value ^= value >> 32;
-		return value;
+		return static_cast<std::uint32_t>(value);
 	}
 
 	template<typename Key, typename Entry, typename EntryKey, typename Hash, typename KeyEqual, typename Allocator>
-	inline std::uint32_t HashTable<Key, Entry, EntryKey, Hash, KeyEqual, Allocator>::FirstInfo(std::uint64_t _hash) noexcept
+	inline std::uint32_t HashTable<Key, Entry, EntryKey, Hash, KeyEqual, Allocator>::HashOf(SizeType _index) const
 	{
-		// 자리는 아래 비트로 정했으니 조각은 맨 위 비트에서 가져와야 서로 겹치지 않는다
-		return DistanceOne | static_cast<std::uint32_t>(_hash >> 56);
+		if constexpr (StoresHash)
+			return hashes.Data()[_index];
+		else
+			return MixedHash(EntryKey::Get(entries.Data()[_index]));
+	}
+
+	template<typename Key, typename Entry, typename EntryKey, typename Hash, typename KeyEqual, typename Allocator>
+	inline std::uint32_t HashTable<Key, Entry, EntryKey, Hash, KeyEqual, Allocator>::FirstInfo(std::uint32_t _hash) noexcept
+	{
+		// 자리는 아래 비트로 정했으니 조각은 맨 위 비트에서 가져와야 서로 겹치지 않는다.
+		// 칸이 1600만 개를 넘으면 조금씩 겹치는데, 키 비교가 늘 뿐 결과는 맞다
+		return DistanceOne | (_hash >> 24);
 	}
 
 	template<typename Key, typename Entry, typename EntryKey, typename Hash, typename KeyEqual, typename Allocator>
@@ -170,7 +184,7 @@ namespace DreamSTL
 	}
 
 	template<typename Key, typename Entry, typename EntryKey, typename Hash, typename KeyEqual, typename Allocator>
-	inline typename HashTable<Key, Entry, EntryKey, Hash, KeyEqual, Allocator>::SizeType HashTable<Key, Entry, EntryKey, Hash, KeyEqual, Allocator>::FirstBucket(std::uint64_t _hash) const noexcept
+	inline typename HashTable<Key, Entry, EntryKey, Hash, KeyEqual, Allocator>::SizeType HashTable<Key, Entry, EntryKey, Hash, KeyEqual, Allocator>::FirstBucket(std::uint32_t _hash) const noexcept
 	{
 		return static_cast<SizeType>(_hash) & (buckets.Size() - 1);
 	}
@@ -192,7 +206,7 @@ namespace DreamSTL
 	{
 		if (entries.IsEmpty()) return InvalidIndex;
 
-		const std::uint64_t hashValue = MixedHash(_key);
+		const std::uint32_t hashValue = MixedHash(_key);
 		const Bucket* table = buckets.Data();
 		const Entry* data = entries.Data();
 		SizeType bucket = FirstBucket(hashValue);
@@ -252,7 +266,7 @@ namespace DreamSTL
 	{
 		// 번호로 찾으므로 키 비교가 필요 없다. 표 안에 반드시 있으니 빈 칸을 만나기 전에 끝난다
 		const Bucket* table = buckets.Data();
-		SizeType bucket = FirstBucket(MixedHash(EntryKey::Get(entries.Data()[_index])));
+		SizeType bucket = FirstBucket(HashOf(_index));
 		while (table[bucket].index != _index)
 		{
 			DS_ASSERT(table[bucket].info != 0);
@@ -269,10 +283,9 @@ namespace DreamSTL
 		buckets.Resize(_bucketCount);
 
 		const Bucket* table = buckets.Data();
-		const Entry* data = entries.Data();
 		for (SizeType i = 0; i < entries.Size(); ++i)
 		{
-			const std::uint64_t hashValue = MixedHash(EntryKey::Get(data[i]));
+			const std::uint32_t hashValue = HashOf(i);
 			SizeType bucket = FirstBucket(hashValue);
 			std::uint32_t info = FirstInfo(hashValue);
 
@@ -330,5 +343,6 @@ namespace DreamSTL
 			new (&data[index]) Entry(std::move(data[last]));
 		}
 		entries.Pop();
+		if constexpr (StoresHash) hashes.RemoveAtSwap(index);
 	}
 }

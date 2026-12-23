@@ -36,6 +36,20 @@ namespace
 		std::size_t operator()(std::uint64_t _value) const { return static_cast<std::size_t>(_value); }
 	};
 
+	// 정수가 아니어서 해시를 저장하는 키. 해시를 계산한 횟수를 센다
+	struct ClassKey
+	{
+		int value;
+		ClassKey(int _value) : value(_value) {}
+		operator int() const { return value; }
+	};
+
+	struct ClassKeyHash
+	{
+		static inline int calls = 0;
+		std::size_t operator()(const ClassKey& _key) const { ++calls; return std::hash<int>()(_key.value); }
+	};
+
 	struct AllocationStats
 	{
 		int liveBlocks = 0;
@@ -542,11 +556,11 @@ TEST(HashMap, StatefulAllocator)
 		Map b(TrackingAllocator{ &second });
 		for (int i = 0; i < 100; ++i) a.Add(std::to_string(i), i);
 		for (int i = 0; i < 10; ++i) b.Add(std::to_string(i), i);
-		CHECK(first.liveBlocks == 2 && second.liveBlocks == 2);
+		CHECK(first.liveBlocks == 3 && second.liveBlocks == 3);   // 원소, 표, 저장한 해시
 
 		Map copy = a;                       // 복사하면 같은 할당자를 쓴다
 		CHECK(copy.GetAllocator().stats == &first);
-		CHECK(first.liveBlocks == 4);
+		CHECK(first.liveBlocks == 6);
 
 		b = std::move(a);                   // 옛 메모리는 second로, 가져온 메모리는 first로 해제되어야 한다
 		CHECK(second.liveBlocks == 0);
@@ -572,6 +586,30 @@ TEST(HashMap, StatefulHashAndEqual)
 	CHECK(!map.Add(13, 2).isAdded);
 	auto copy = map;
 	CHECK(copy.Contains(23));
+}
+
+// ---------------------------------------------------------------- 저장한 해시
+
+static_assert(sizeof(HashMap<int, int>) < sizeof(HashMap<ClassKey, int, ClassKeyHash>));   // 정수 키는 저장하지 않으므로 공간도 쓰지 않는다
+
+TEST(HashMap, ClassKeyIsHashedOncePerCall)
+{
+	HashMap<ClassKey, int, ClassKeyHash> map;
+	ClassKeyHash::calls = 0;
+	for (int i = 0; i < 1000; ++i) map.Add(i, i);
+	CHECK(ClassKeyHash::calls == 1000);     // 표가 커질 때 다시 계산하지 않는다
+
+	auto copy = map;
+	map.Reserve(5000);
+	CHECK(ClassKeyHash::calls == 1000);
+
+	for (int i = 0; i < 1000; i += 2) CHECK(map.Remove(i));
+	CHECK(ClassKeyHash::calls == 1500);     // 자리를 옮긴 마지막 원소의 해시도 저장된 값을 쓴다
+
+	while (!map.IsEmpty()) map.RemoveAt(map.begin());
+	CHECK(ClassKeyHash::calls == 1500);
+
+	for (int i = 0; i < 1000; ++i) CHECK(copy.Contains(i));
 }
 
 // ---------------------------------------------------------------- 해시 품질
@@ -643,7 +681,14 @@ TEST(HashMap, RandomAgainstUnorderedMap)
 	RunRandomTest<HashMap<int, int>>(100000, 50, 0x9ABCDEF1u);       // 같은 키를 자주 넣고 지운다
 }
 
+TEST(HashMap, RandomWithStoredHash)
+{
+	RunRandomTest<HashMap<ClassKey, int, ClassKeyHash>>(100000, 5000, 0x12345678u);
+	RunRandomTest<HashMap<ClassKey, int, ClassKeyHash>>(100000, 50, 0x9ABCDEF1u);
+}
+
 TEST(HashMap, RandomWithSameHash)
 {
+	RunRandomTest<HashMap<ClassKey, int, SameHash>>(30000, 200, 0xCAFEBABEu);
 	RunRandomTest<HashMap<int, int, SameHash>>(30000, 200, 0xCAFEBABEu);
 }

@@ -2,6 +2,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <functional>
+#include <type_traits>
 #include <utility>
 
 #include "Array.h"
@@ -28,6 +29,8 @@ namespace DreamSTL
 	//   - 표를 다시 만들어도 원소는 움직이지 않는다. 원소는 entries가 재할당되거나 무언가를 지울 때만 움직인다
 	//   - 순회가 배열 순회와 같다. 지운 적이 없으면 순서도 넣은 순서 그대로다
 	// 대신 찾을 때 메모리를 한 번 더 따라가고, 지울 때 마지막 원소의 자리도 고쳐야 한다
+	//
+	// 문자열처럼 해시 계산이 비싼 키는 해시를 hashes에 저장해 둔다. 표를 키우거나 원소를 지울 때 다시 계산하지 않는다
 	//
 	// EntryKey는 원소에서 키를 꺼내는 타입: static const Key& Get(const Entry&)
 	template<typename Key, typename Entry, typename EntryKey, typename Hash, typename KeyEqual, typename Allocator>
@@ -86,11 +89,22 @@ namespace DreamSTL
 		static constexpr std::uint32_t FingerprintMask = DistanceOne - 1;
 		static constexpr SizeType MinBucketCount = 8;
 
+		// 정수, 포인터, enum, 실수는 다시 계산하는 편이 싸므로 저장하지 않는다
+		static constexpr bool StoresHash = !std::is_scalar_v<Key>;
+
+		// 저장하지 않을 때 hashes 대신 들어가는 빈 타입
+		struct NoHashes
+		{
+			NoHashes() = default;
+			explicit NoHashes(const AllocatorType&) noexcept {}
+		};
+
 		// 내부 헬퍼
-		[[nodiscard]] std::uint64_t MixedHash(const Key& _key) const;
-		[[nodiscard]] static std::uint32_t FirstInfo(std::uint64_t _hash) noexcept;
+		[[nodiscard]] std::uint32_t MixedHash(const Key& _key) const;
+		[[nodiscard]] std::uint32_t HashOf(SizeType _index) const;    // entries[_index]의 MixedHash. 저장해 두었으면 그 값
+		[[nodiscard]] static std::uint32_t FirstInfo(std::uint32_t _hash) noexcept;
 		[[nodiscard]] static std::uint32_t NextInfo(std::uint32_t _info) noexcept;
-		[[nodiscard]] SizeType FirstBucket(std::uint64_t _hash) const noexcept;
+		[[nodiscard]] SizeType FirstBucket(std::uint32_t _hash) const noexcept;
 		[[nodiscard]] SizeType NextBucket(SizeType _bucket) const noexcept;
 
 		[[nodiscard]] static constexpr SizeType MaxSizeFor(SizeType _bucketCount) noexcept;   // 최대 75%까지 채운다
@@ -104,6 +118,7 @@ namespace DreamSTL
 	private:
 		Array<Entry, Allocator>  entries;
 		Array<Bucket, Allocator> buckets;      // 크기는 0 또는 2의 거듭제곱
+		DS_NO_UNIQUE_ADDRESS std::conditional_t<StoresHash, Array<std::uint32_t, Allocator>, NoHashes> hashes;   // hashes[i]는 entries[i]의 해시
 		DS_NO_UNIQUE_ADDRESS Hash     hash;
 		DS_NO_UNIQUE_ADDRESS KeyEqual keyEqual;
 	};
