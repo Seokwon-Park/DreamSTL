@@ -1,7 +1,6 @@
 // Tests/Source/SharedPtrTests.cpp
 #include <atomic>
 #include <cstdint>
-#include <memory>
 #include <stdexcept>
 #include <thread>
 #include <type_traits>
@@ -77,13 +76,11 @@ namespace
 	static_assert(std::is_convertible_v<WeakPtr<Derived>, WeakPtr<Base>>);
 	static_assert(!std::is_convertible_v<WeakPtr<int>, SharedPtr<int>>);                  // 반드시 Lock()을 거친다
 
-	// UniquePtr에서는 임시 객체나 std::move로만 넘어온다. std::shared_ptr로 가는 변환과 섞이지 않는다
+	// UniquePtr에서는 임시 객체나 std::move로만 넘어온다
 	static_assert(std::is_convertible_v<UniquePtr<Derived>, SharedPtr<Base>>);
-	static_assert(std::is_convertible_v<UniquePtr<Derived>, std::shared_ptr<Base>>);
 	static_assert(!std::is_convertible_v<UniquePtr<Derived>&, SharedPtr<Base>>);
 	static_assert(!std::is_convertible_v<UniquePtr<Base>, SharedPtr<Derived>>);
 	static_assert(std::is_assignable_v<SharedPtr<Base>&, UniquePtr<Derived>>);
-	static_assert(!std::is_constructible_v<SharedPtr<Base>, std::shared_ptr<Base>>);
 }
 
 TEST(SharedPtr, DeletesWithLastOwner)
@@ -229,10 +226,6 @@ TEST(SharedPtr, FromUniquePtr)
 	UniquePtr<LifetimeCounter, FunctionPtr> function(new LifetimeCounter(2), &DeleteWithFunction);
 	CounterPtr fromFunction = std::move(function);
 	CHECK(fromFunction->value == 2);
-
-	// 같은 UniquePtr가 std::shared_ptr로도 여전히 넘어간다
-	std::shared_ptr<Base> standard = MakeUnique<Derived>();
-	CHECK(standard->Id() == 2);
 }
 
 TEST(SharedPtr, Aliasing)

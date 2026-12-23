@@ -137,15 +137,6 @@ namespace DreamSTL
 		swap(deleter, _other.deleter);
 	}
 
-	template<typename T, typename Deleter>
-	template<typename U>
-		requires std::is_convertible_v<T*, U*>
-	inline UniquePtr<T, Deleter>::operator std::shared_ptr<U>() &&
-	{
-		if (!IsValid()) return nullptr;
-		return std::shared_ptr<U>(Release(), std::move(deleter));   // 할당에 실패하면 shared_ptr가 객체를 삭제한다
-	}
-
 	// ---------------------------------------------------------------- 생성 헬퍼 / 비교
 
 	template<typename T, typename... Args>

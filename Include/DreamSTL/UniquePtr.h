@@ -1,6 +1,5 @@
 #pragma once
 #include <cstddef>
-#include <memory>        // std::shared_ptr로 넘기는 변환
 #include <type_traits>
 #include <utility>
 
@@ -81,11 +80,6 @@ namespace DreamSTL
 		[[nodiscard]] Pointer Release() noexcept;           // 소유권 포기, 포인터 반환 (삭제 안 함)
 		void Reset(Pointer _ptr = nullptr) noexcept;        // 기존 객체 삭제 후 _ptr 소유
 		void Swap(UniquePtr& _other) noexcept;
-
-		// std::shared_ptr로 소유권을 넘긴다. 삭제자도 같이 넘어간다
-		template<typename U>
-			requires std::is_convertible_v<T*, U*>
-		operator std::shared_ptr<U>() &&;
 
 	private:
 		Pointer ptr = nullptr;

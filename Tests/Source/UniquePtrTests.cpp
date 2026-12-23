@@ -4,11 +4,13 @@
 
 #include "DreamSTL/Algorithm.h"
 #include "DreamSTL/Array.h"
+#include "DreamSTL/SharedPtr.h"
 #include "DreamSTL/UniquePtr.h"
 #include "LifetimeCounter.h"
 #include "TestFramework.h"
 
 using DreamSTL::MakeUnique;
+using DreamSTL::SharedPtr;
 using DreamSTL::UniquePtr;
 using DreamSTL::Test::LifetimeCounter;
 using DreamSTL::Test::LifetimeScope;
@@ -195,23 +197,11 @@ TEST(UniquePtr, DeferredDestroy)
 	CHECK(Queued::destroyed == 1);
 }
 
-TEST(UniquePtr, ToSharedPtr)
+TEST(UniquePtr, DeferredDestroyThroughSharedPtr)
 {
-	LifetimeScope scope;
-	std::shared_ptr<Base> shared = MakeUnique<Derived>();
-	CHECK(shared->Id() == 2 && LifetimeCounter::alive == 1);
-	shared = MakeUnique<Derived>();    // 대입
-	CHECK(LifetimeCounter::alive == 1);
-	shared = nullptr;
-	CHECK(LifetimeCounter::alive == 0);
-
-	UniquePtr<Derived> empty;
-	std::shared_ptr<Base> none = std::move(empty);
-	CHECK(none == nullptr && none.use_count() == 0);
-
-	std::shared_ptr<Queued> queued = MakeUnique<QueuedChild>();
+	SharedPtr<Queued> queued = MakeUnique<QueuedChild>();
 	Queued::destroyed = 0;
-	queued.reset();
+	queued.Reset();
 	CHECK(Queued::destroyed == 0 && Queued::pending != nullptr);   // 삭제자도 넘어간다
 	delete Queued::pending;
 	Queued::pending = nullptr;
