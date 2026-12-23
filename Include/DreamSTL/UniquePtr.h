@@ -42,9 +42,9 @@ namespace DreamSTL
 
 	public:
 		// 생성 / 소멸
-		constexpr UniquePtr() noexcept requires CanDefaultDeleter {}
-		constexpr UniquePtr(std::nullptr_t) noexcept requires CanDefaultDeleter {}
-		explicit UniquePtr(Pointer _ptr) noexcept requires CanDefaultDeleter;
+		constexpr UniquePtr() noexcept requires (CanDefaultDeleter) {}
+		constexpr UniquePtr(std::nullptr_t) noexcept requires (CanDefaultDeleter) {}
+		explicit UniquePtr(Pointer _ptr) noexcept requires (CanDefaultDeleter);
 		UniquePtr(Pointer _ptr, Deleter _deleter) noexcept;
 
 		UniquePtr(const UniquePtr&) = delete;               // 복사 금지 (단독 소유)

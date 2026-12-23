@@ -32,7 +32,7 @@ namespace DreamSTL
 	// ---------------------------------------------------------------- 생성 / 소멸
 
 	template<typename T, typename Deleter>
-	inline UniquePtr<T, Deleter>::UniquePtr(Pointer _ptr) noexcept requires CanDefaultDeleter
+	inline UniquePtr<T, Deleter>::UniquePtr(Pointer _ptr) noexcept requires (CanDefaultDeleter)
 		: ptr(_ptr)
 	{
 	}
