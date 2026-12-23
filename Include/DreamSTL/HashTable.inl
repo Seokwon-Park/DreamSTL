@@ -28,14 +28,14 @@ namespace DreamSTL
 		entries.Reserve(_count);
 		if constexpr (StoresHash) hashes.Reserve(_count);
 
-		SizeType bucketCount = buckets.IsEmpty() ? MinBucketCount : buckets.Size();
+		SizeType bucketCount = buckets.IsEmpty() ? MinBucketCount : BucketCount();
 		while (MaxSizeFor(bucketCount) < _count)
 		{
 			DS_ASSERT(bucketCount <= InvalidIndex / 2);
 			bucketCount *= 2;
 		}
 
-		if (bucketCount > buckets.Size())
+		if (bucketCount > BucketCount())
 		{
 			Rehash(bucketCount);
 		}
@@ -50,9 +50,9 @@ namespace DreamSTL
 		if constexpr (StoresHash) hashes.Clear();
 
 		// 용량 안에서 다시 채우므로 할당은 없다
-		const SizeType bucketCount = buckets.Size();
+		const SizeType tableSize = buckets.Size();
 		buckets.Clear();
-		buckets.Resize(bucketCount);
+		buckets.Resize(tableSize);
 	}
 
 	// ---------------------------------------------------------------- 추가
@@ -91,10 +91,10 @@ namespace DreamSTL
 		entries.Emplace(std::forward<Args>(_args)...);
 		if constexpr (StoresHash) hashes.Add(hashValue);
 
-		if (entries.Size() > MaxSizeFor(buckets.Size()))
+		if (entries.Size() > MaxSizeFor(BucketCount()))
 		{
-			DS_ASSERT(buckets.Size() <= InvalidIndex / 2);
-			Rehash(buckets.IsEmpty() ? MinBucketCount : buckets.Size() * 2);   // 방금 넣은 원소도 함께 들어간다
+			DS_ASSERT(BucketCount() <= InvalidIndex / 2);
+			Rehash(buckets.IsEmpty() ? MinBucketCount : BucketCount() * 2);   // 방금 넣은 원소도 함께 들어간다
 		}
 		else
 		{
@@ -184,15 +184,21 @@ namespace DreamSTL
 	}
 
 	template<typename Key, typename Entry, typename EntryKey, typename Hash, typename KeyEqual, typename Allocator>
+	inline typename HashTable<Key, Entry, EntryKey, Hash, KeyEqual, Allocator>::SizeType HashTable<Key, Entry, EntryKey, Hash, KeyEqual, Allocator>::BucketCount() const noexcept
+	{
+		return buckets.IsEmpty() ? 0 : buckets.Size() - PaddingCount;
+	}
+
+	template<typename Key, typename Entry, typename EntryKey, typename Hash, typename KeyEqual, typename Allocator>
 	inline typename HashTable<Key, Entry, EntryKey, Hash, KeyEqual, Allocator>::SizeType HashTable<Key, Entry, EntryKey, Hash, KeyEqual, Allocator>::FirstBucket(std::uint32_t _hash) const noexcept
 	{
-		return static_cast<SizeType>(_hash) & (buckets.Size() - 1);
+		return static_cast<SizeType>(_hash) & (buckets.Size() - PaddingCount - 1);
 	}
 
 	template<typename Key, typename Entry, typename EntryKey, typename Hash, typename KeyEqual, typename Allocator>
 	inline typename HashTable<Key, Entry, EntryKey, Hash, KeyEqual, Allocator>::SizeType HashTable<Key, Entry, EntryKey, Hash, KeyEqual, Allocator>::NextBucket(SizeType _bucket) const noexcept
 	{
-		return (_bucket + 1) & (buckets.Size() - 1);
+		return (_bucket + 1) & (buckets.Size() - PaddingCount - 1);
 	}
 
 	template<typename Key, typename Entry, typename EntryKey, typename Hash, typename KeyEqual, typename Allocator>
@@ -214,11 +220,11 @@ namespace DreamSTL
 
 #if DS_HAS_SSE2
 		// 네 칸을 한꺼번에 비교한다. 몇 번째 칸에서 끝날지는 키마다 달라 CPU가 분기를 예측하기 어려운데,
-		// 묶어서 보면 대부분 첫 묶음에서 끝나므로 예측이 쉬워진다. 표의 끝에 걸치면 아래의 한 칸씩 보는 반복으로 넘어간다
+		// 묶어서 보면 대부분 첫 묶음에서 끝나므로 예측이 쉬워진다. 표의 끝을 넘는 칸은 여분에 있는 복사본을 읽는다
 		if constexpr (sizeof(Bucket) == 8)
 		{
-			const SizeType bucketCount = buckets.Size();
-			while (bucket + 4 <= bucketCount)
+			const SizeType mask = BucketCount() - 1;
+			while (true)
 			{
 				// [info, index] 네 쌍에서 info만 모은다
 				const __m128 low = _mm_loadu_ps(reinterpret_cast<const float*>(table + bucket));
@@ -234,31 +240,33 @@ namespace DreamSTL
 				{
 					const SizeType found = bucket + static_cast<SizeType>(std::countr_zero(same));
 					if (keyEqual(EntryKey::Get(data[table[found].index]), _key))
-						return found;
+						return found & mask;
 				}
 
-				// 멈춰야 하는 칸이 하나라도 있으면 그 뒤에는 있을 수 없다
+				// 멈춰야 하는 칸이 하나라도 있으면 그 뒤에는 있을 수 없다. 빈 칸도 info가 0이라 여기에 걸린다
 				if (_mm_movemask_ps(_mm_castsi128_ps(_mm_cmpgt_epi32(wanted, infos))) != 0)
 					return InvalidIndex;
 
 				info += DistanceOne * 4;
-				bucket = (bucket + 4) & (bucketCount - 1);
+				bucket = (bucket + 4) & mask;
 			}
 		}
+		else
 #endif
-
-		// 빈 칸은 info가 0이라 따로 검사하지 않아도 멈춘다. 빈 칸은 항상 25% 이상 있다
-		while (info <= table[bucket].info)
 		{
-			const Bucket& current = table[bucket];
-			if (info == current.info && keyEqual(EntryKey::Get(data[current.index]), _key))
+			// 빈 칸은 info가 0이라 따로 검사하지 않아도 멈춘다. 빈 칸은 항상 25% 이상 있다
+			while (info <= table[bucket].info)
 			{
-				return bucket;
+				const Bucket& current = table[bucket];
+				if (info == current.info && keyEqual(EntryKey::Get(data[current.index]), _key))
+				{
+					return bucket;
+				}
+				info = NextInfo(info);
+				bucket = NextBucket(bucket);
 			}
-			info = NextInfo(info);
-			bucket = NextBucket(bucket);
+			return InvalidIndex;
 		}
-		return InvalidIndex;
 	}
 
 	template<typename Key, typename Entry, typename EntryKey, typename Hash, typename KeyEqual, typename Allocator>
@@ -280,7 +288,7 @@ namespace DreamSTL
 	{
 		// 비운 다음 늘려야 옛 칸을 복사하지 않는다
 		buckets.Clear();
-		buckets.Resize(_bucketCount);
+		buckets.Resize(_bucketCount + PaddingCount);
 
 		const Bucket* table = buckets.Data();
 		for (SizeType i = 0; i < entries.Size(); ++i)
@@ -300,40 +308,53 @@ namespace DreamSTL
 	}
 
 	template<typename Key, typename Entry, typename EntryKey, typename Hash, typename KeyEqual, typename Allocator>
-	inline void HashTable<Key, Entry, EntryKey, Hash, KeyEqual, Allocator>::PlaceBucket(Bucket _new, SizeType _bucket) noexcept
+	inline void HashTable<Key, Entry, EntryKey, Hash, KeyEqual, Allocator>::SetBucket(SizeType _bucket, Bucket _value) noexcept
 	{
 		Bucket* table = buckets.Data();
+		table[_bucket] = _value;
+		if (_bucket < PaddingCount)
+		{
+			table[BucketCount() + _bucket] = _value;
+		}
+	}
+
+	template<typename Key, typename Entry, typename EntryKey, typename Hash, typename KeyEqual, typename Allocator>
+	inline void HashTable<Key, Entry, EntryKey, Hash, KeyEqual, Allocator>::PlaceBucket(Bucket _new, SizeType _bucket) noexcept
+	{
+		const Bucket* table = buckets.Data();
 		while (table[_bucket].info != 0)
 		{
-			std::swap(_new, table[_bucket]);
-			_new.info = NextInfo(_new.info);
+			const Bucket pushed = table[_bucket];
+			SetBucket(_bucket, _new);
+			_new = { NextInfo(pushed.info), pushed.index };
 			_bucket = NextBucket(_bucket);
 		}
-		table[_bucket] = _new;
+		SetBucket(_bucket, _new);
 	}
 
 	template<typename Key, typename Entry, typename EntryKey, typename Hash, typename KeyEqual, typename Allocator>
 	inline void HashTable<Key, Entry, EntryKey, Hash, KeyEqual, Allocator>::RemoveBucket(SizeType _bucket)
 	{
-		Bucket* table = buckets.Data();
+		const Bucket* table = buckets.Data();
 		const SizeType index = table[_bucket].index;
 		const SizeType last = entries.Size() - 1;
 
 		// 마지막 원소가 빈 자리로 옮겨 오므로 그 칸의 번호를 먼저 고친다 (칸을 당긴 뒤에는 찾을 수 없다)
 		if (index != last)
 		{
-			table[FindBucketOf(last)].index = index;
+			const SizeType lastBucket = FindBucketOf(last);
+			SetBucket(lastBucket, { table[lastBucket].info, index });
 		}
 
 		// 제자리에 있지 않은 칸들을 한 칸씩 당긴다. 삭제 표시가 남지 않아 찾기가 느려지지 않는다
 		SizeType next = NextBucket(_bucket);
 		while (table[next].info > (DistanceOne | FingerprintMask))
 		{
-			table[_bucket] = { table[next].info - DistanceOne, table[next].index };
+			SetBucket(_bucket, { table[next].info - DistanceOne, table[next].index });
 			_bucket = next;
 			next = NextBucket(next);
 		}
-		table[_bucket] = {};
+		SetBucket(_bucket, {});
 
 		// Array::RemoveAtSwap은 대입을 쓰는데 맵의 원소는 키를 지키려고 대입을 막아 두었다. 지우고 새로 만든다
 		if (index != last)

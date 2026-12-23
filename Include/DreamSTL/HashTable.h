@@ -89,6 +89,9 @@ namespace DreamSTL
 		static constexpr std::uint32_t FingerprintMask = DistanceOne - 1;
 		static constexpr SizeType MinBucketCount = 8;
 
+		// 표 뒤에 붙이는 여분의 칸. 맨 앞 칸들의 복사본이라, 어느 칸에서 시작해도 네 칸을 이어서 읽을 수 있다
+		static constexpr SizeType PaddingCount = 3;
+
 		// 정수, 포인터, enum, 실수는 다시 계산하는 편이 싸므로 저장하지 않는다
 		static constexpr bool StoresHash = !std::is_scalar_v<Key>;
 
@@ -104,6 +107,7 @@ namespace DreamSTL
 		[[nodiscard]] std::uint32_t HashOf(SizeType _index) const;    // entries[_index]의 MixedHash. 저장해 두었으면 그 값
 		[[nodiscard]] static std::uint32_t FirstInfo(std::uint32_t _hash) noexcept;
 		[[nodiscard]] static std::uint32_t NextInfo(std::uint32_t _info) noexcept;
+		[[nodiscard]] SizeType BucketCount() const noexcept;          // 여분을 뺀 칸 수. 0 또는 2의 거듭제곱
 		[[nodiscard]] SizeType FirstBucket(std::uint32_t _hash) const noexcept;
 		[[nodiscard]] SizeType NextBucket(SizeType _bucket) const noexcept;
 
@@ -112,12 +116,13 @@ namespace DreamSTL
 		[[nodiscard]] SizeType FindBucketOf(SizeType _index) const;   // entries[_index]를 가리키는 칸
 
 		void Rehash(SizeType _bucketCount);                           // 표만 다시 만든다. 원소는 움직이지 않음
+		void SetBucket(SizeType _bucket, Bucket _value) noexcept;     // 표에 쓰는 유일한 함수. 여분의 복사본도 맞춘다
 		void PlaceBucket(Bucket _new, SizeType _bucket) noexcept;     // _bucket에 넣고 나머지를 한 칸씩 민다
 		void RemoveBucket(SizeType _bucket);                          // 칸과 그 칸이 가리키는 원소를 지운다
 
 	private:
 		Array<Entry, Allocator>  entries;
-		Array<Bucket, Allocator> buckets;      // 크기는 0 또는 2의 거듭제곱
+		Array<Bucket, Allocator> buckets;      // 크기는 0 또는 BucketCount() + PaddingCount
 		DS_NO_UNIQUE_ADDRESS std::conditional_t<StoresHash, Array<std::uint32_t, Allocator>, NoHashes> hashes;   // hashes[i]는 entries[i]의 해시
 		DS_NO_UNIQUE_ADDRESS Hash     hash;
 		DS_NO_UNIQUE_ADDRESS KeyEqual keyEqual;
