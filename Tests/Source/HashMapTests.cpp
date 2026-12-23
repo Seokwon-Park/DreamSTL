@@ -587,6 +587,34 @@ TEST(HashMap, SameHashForEveryKey)
 	for (const auto& [key, value] : map) CHECK(key == value);
 }
 
+// 해시가 겹치는 정도를 바꿔 가며, 네 칸씩 찾다가 다음 묶음이나 표의 끝으로 넘어가는 경우를 모두 지난다
+TEST(HashMap, FindWithCollisions)
+{
+	struct GroupHash { int groups; std::size_t operator()(int _value) const { return static_cast<std::size_t>(_value % groups); } };
+	bool correct = true;
+
+	for (int groups = 1; groups <= 40; ++groups)
+	{
+		HashMap<int, int, GroupHash> map(GroupHash{ groups }, {});
+		for (int count = 0; count < 100; ++count)
+		{
+			map.Add(count, count * 3);
+			for (int key = 0; key <= count; ++key)
+			{
+				const auto found = map.Find(key);
+				correct = correct && found != map.end() && found->GetKey() == key && found->GetValue() == key * 3;
+			}
+			for (int key = count + 1; key < count + 1 + groups; ++key)
+				correct = correct && !map.Contains(key);
+		}
+		for (int key = 0; key < 100; key += 2)
+			correct = correct && map.Remove(key);
+		for (int key = 0; key < 100; ++key)
+			correct = correct && map.Contains(key) == (key % 2 == 1);
+	}
+	CHECK(correct);
+}
+
 TEST(HashMap, IdentityHashIsSpread)
 {
 	// 아래 비트나 위 비트가 전부 같은 키. 섞지 않으면 한 자리에 몰려 비교 횟수가 폭발한다

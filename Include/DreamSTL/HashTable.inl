@@ -1,5 +1,7 @@
 #pragma once
+#include <bit>
 
+#include "Algorithm.h"    // DS_HAS_SSE2
 #include "HashTable.h"
 
 namespace DreamSTL
@@ -195,6 +197,41 @@ namespace DreamSTL
 		const Entry* data = entries.Data();
 		SizeType bucket = FirstBucket(hashValue);
 		std::uint32_t info = FirstInfo(hashValue);
+
+#if DS_HAS_SSE2
+		// 네 칸을 한꺼번에 비교한다. 몇 번째 칸에서 끝날지는 키마다 달라 CPU가 분기를 예측하기 어려운데,
+		// 묶어서 보면 대부분 첫 묶음에서 끝나므로 예측이 쉬워진다. 표의 끝에 걸치면 아래의 한 칸씩 보는 반복으로 넘어간다
+		if constexpr (sizeof(Bucket) == 8)
+		{
+			const SizeType bucketCount = buckets.Size();
+			while (bucket + 4 <= bucketCount)
+			{
+				// [info, index] 네 쌍에서 info만 모은다
+				const __m128 low = _mm_loadu_ps(reinterpret_cast<const float*>(table + bucket));
+				const __m128 high = _mm_loadu_ps(reinterpret_cast<const float*>(table + bucket + 2));
+				const __m128i infos = _mm_castps_si128(_mm_shuffle_ps(low, high, _MM_SHUFFLE(2, 0, 2, 0)));
+
+				// 한 칸 갈 때마다 거리가 1씩 늘어난다
+				constexpr int Step = static_cast<int>(DistanceOne);
+				const __m128i wanted = _mm_add_epi32(_mm_set1_epi32(static_cast<int>(info)), _mm_setr_epi32(0, Step, Step * 2, Step * 3));
+
+				unsigned same = static_cast<unsigned>(_mm_movemask_ps(_mm_castsi128_ps(_mm_cmpeq_epi32(infos, wanted))));
+				for (; same != 0; same &= same - 1)   // 가장 아래의 1을 하나씩 지운다
+				{
+					const SizeType found = bucket + static_cast<SizeType>(std::countr_zero(same));
+					if (keyEqual(EntryKey::Get(data[table[found].index]), _key))
+						return found;
+				}
+
+				// 멈춰야 하는 칸이 하나라도 있으면 그 뒤에는 있을 수 없다
+				if (_mm_movemask_ps(_mm_castsi128_ps(_mm_cmpgt_epi32(wanted, infos))) != 0)
+					return InvalidIndex;
+
+				info += DistanceOne * 4;
+				bucket = (bucket + 4) & (bucketCount - 1);
+			}
+		}
+#endif
 
 		// 빈 칸은 info가 0이라 따로 검사하지 않아도 멈춘다. 빈 칸은 항상 25% 이상 있다
 		while (info <= table[bucket].info)
