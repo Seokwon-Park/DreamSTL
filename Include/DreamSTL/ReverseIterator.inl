@@ -4,14 +4,14 @@
 
 namespace DreamSTL
 {
-	template<std::bidirectional_iterator Iterator>
+	template<typename Iterator>
 	constexpr typename ReverseIterator<Iterator>::reference ReverseIterator<Iterator>::operator*() const noexcept
 	{
 		Iterator previous = base;
 		return *--previous;
 	}
 
-	template<std::bidirectional_iterator Iterator>
+	template<typename Iterator>
 	constexpr typename ReverseIterator<Iterator>::pointer ReverseIterator<Iterator>::operator->() const noexcept
 	{
 		Iterator previous = base;
@@ -22,20 +22,20 @@ namespace DreamSTL
 			return previous.operator->();
 	}
 
-	template<std::bidirectional_iterator Iterator>
+	template<typename Iterator>
 	constexpr typename ReverseIterator<Iterator>::reference ReverseIterator<Iterator>::operator[](difference_type _offset) const noexcept requires IsRandomAccess
 	{
 		return *(*this + _offset);
 	}
 
-	template<std::bidirectional_iterator Iterator>
+	template<typename Iterator>
 	constexpr ReverseIterator<Iterator>& ReverseIterator<Iterator>::operator++() noexcept
 	{
 		--base;
 		return *this;
 	}
 
-	template<std::bidirectional_iterator Iterator>
+	template<typename Iterator>
 	constexpr ReverseIterator<Iterator> ReverseIterator<Iterator>::operator++(int) noexcept
 	{
 		ReverseIterator tmp = *this;
@@ -43,14 +43,14 @@ namespace DreamSTL
 		return tmp;
 	}
 
-	template<std::bidirectional_iterator Iterator>
+	template<typename Iterator>
 	constexpr ReverseIterator<Iterator>& ReverseIterator<Iterator>::operator--() noexcept
 	{
 		++base;
 		return *this;
 	}
 
-	template<std::bidirectional_iterator Iterator>
+	template<typename Iterator>
 	constexpr ReverseIterator<Iterator> ReverseIterator<Iterator>::operator--(int) noexcept
 	{
 		ReverseIterator tmp = *this;
@@ -58,27 +58,27 @@ namespace DreamSTL
 		return tmp;
 	}
 
-	template<std::bidirectional_iterator Iterator>
+	template<typename Iterator>
 	constexpr ReverseIterator<Iterator>& ReverseIterator<Iterator>::operator+=(difference_type _offset) noexcept requires IsRandomAccess
 	{
 		base -= _offset;
 		return *this;
 	}
 
-	template<std::bidirectional_iterator Iterator>
+	template<typename Iterator>
 	constexpr ReverseIterator<Iterator>& ReverseIterator<Iterator>::operator-=(difference_type _offset) noexcept requires IsRandomAccess
 	{
 		base += _offset;
 		return *this;
 	}
 
-	template<std::bidirectional_iterator Iterator>
+	template<typename Iterator>
 	constexpr ReverseIterator<Iterator> ReverseIterator<Iterator>::operator+(difference_type _offset) const noexcept requires IsRandomAccess
 	{
 		return ReverseIterator(base - _offset);
 	}
 
-	template<std::bidirectional_iterator Iterator>
+	template<typename Iterator>
 	constexpr ReverseIterator<Iterator> ReverseIterator<Iterator>::operator-(difference_type _offset) const noexcept requires IsRandomAccess
 	{
 		return ReverseIterator(base + _offset);

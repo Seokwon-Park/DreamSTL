@@ -1,8 +1,9 @@
 #pragma once
 #include <compare>
-#include <concepts>
+#include <cstddef>
 #include <iterator>
 #include <type_traits>
+#include <utility>
 
 namespace DreamSTL
 {
@@ -13,20 +14,22 @@ namespace DreamSTL
 	//             ^ *rbegin()이 읽는 원소 = C
 	//
 	// 원소가 아니라 그 다음 칸을 들고 있어야 rend()가 A보다 앞을 가리키지 않는다
-	template<std::bidirectional_iterator Iterator>
+	template<typename Iterator>
 	class ReverseIterator
 	{
 	private:
-		static constexpr bool IsRandomAccess = std::random_access_iterator<Iterator>;
+		// 한 번에 여러 칸을 건너뛸 수 있는지. T*와 ContiguousIterator는 되고 ListIterator는 안 된다
+		static constexpr bool IsRandomAccess = requires(Iterator& _it) { _it += 1; };
 
 	public:
 		// 거꾸로 가면 주소가 줄어들므로 contiguous는 될 수 없다
+		// 태그는 std 알고리즘에 넘길 때 필요한 이름표일 뿐, 여기서는 쓰지 않는다
 		using iterator_concept = std::conditional_t<IsRandomAccess, std::random_access_iterator_tag, std::bidirectional_iterator_tag>;
 		using iterator_category = iterator_concept;
-		using value_type = std::iter_value_t<Iterator>;
-		using difference_type = std::iter_difference_t<Iterator>;
-		using pointer = typename std::iterator_traits<Iterator>::pointer;
-		using reference = std::iter_reference_t<Iterator>;
+		using reference = decltype(*std::declval<Iterator&>());
+		using value_type = std::remove_cvref_t<reference>;
+		using difference_type = std::ptrdiff_t;
+		using pointer = std::remove_reference_t<reference>*;
 
 	public:
 		constexpr ReverseIterator() noexcept = default;
@@ -34,7 +37,7 @@ namespace DreamSTL
 
 		// Iterator -> ConstIterator 변환만 허용
 		template<typename U>
-			requires (!std::is_same_v<U, Iterator> && std::convertible_to<const U&, Iterator>)
+			requires (!std::is_same_v<U, Iterator> && std::is_convertible_v<const U&, Iterator>)
 		constexpr ReverseIterator(const ReverseIterator<U>& _other) noexcept : base(_other.Base()) {}
 
 		// 역참조. 들고 있는 위치의 한 칸 앞을 읽는다
@@ -65,7 +68,7 @@ namespace DreamSTL
 
 		// it1 - it2 (Iterator와 ConstIterator 사이도 가능). 방향이 반대라 순서를 바꿔 뺀다
 		template<typename U>
-			requires std::sized_sentinel_for<Iterator, U>
+			requires requires(const U& _u, const Iterator& _it) { _u - _it; }
 		[[nodiscard]] constexpr difference_type operator-(const ReverseIterator<U>& _other) const noexcept
 		{
 			return _other.Base() - base;
@@ -73,14 +76,14 @@ namespace DreamSTL
 
 		// 비교 (!=, <, <=, >, >=는 자동 생성)
 		template<typename U>
-			requires std::equality_comparable_with<Iterator, U>
+			requires requires(const U& _u, const Iterator& _it) { _it == _u; }
 		[[nodiscard]] constexpr bool operator==(const ReverseIterator<U>& _other) const noexcept
 		{
 			return base == _other.Base();
 		}
 
 		template<typename U>
-			requires std::three_way_comparable_with<U, Iterator>
+			requires requires(const U& _u, const Iterator& _it) { _u <=> _it; }
 		[[nodiscard]] constexpr auto operator<=>(const ReverseIterator<U>& _other) const noexcept
 		{
 			return _other.Base() <=> base;

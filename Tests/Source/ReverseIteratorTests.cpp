@@ -47,6 +47,32 @@ namespace
 	};
 }
 
+// 자기 자신을 담는 타입. 멤버를 선언하는 순간에는 Node가 아직 완성되지 않았다
+struct Node
+{
+	int value = 0;
+	Array<Node> array;
+	List<Node> list;
+	HashMap<String, Node> map;
+};
+
+TEST(ReverseIterator, IncompleteElement)
+{
+	Node root;
+	for (int i = 1; i <= 3; ++i)
+	{
+		root.array.Add(Node{ i });
+		root.list.Add(Node{ i });
+		root.map.Add(i == 1 ? "a" : i == 2 ? "b" : "c", Node{ i });
+	}
+	CHECK(root.array.rbegin()->value == 3 && root.list.rbegin()->value == 3);
+	CHECK(root.map.Size() == 3 && root.map.Find("b")->GetValue().value == 2);
+
+	int order = 0;
+	for (const Node& node : Reversed(root.array)) order = order * 10 + node.value;
+	CHECK(order == 321);
+}
+
 TEST(ReverseIterator, ArrayOrder)
 {
 	Array<int> array = { 1, 2, 3 };
