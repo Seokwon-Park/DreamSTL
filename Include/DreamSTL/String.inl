@@ -198,8 +198,11 @@ namespace DreamSTL
 
 		// 자기 자신을 붙여도 원본은 size 앞, 목적지는 size 뒤라서 보통은 겹치지 않는다.
 		// 다만 _view가 끝의 '\0'까지 포함하면 그 한 칸이 겹치므로 memmove를 쓴다
-		std::memmove(Buffer() + size, _view.Data(), count);
-		SetSize(size + count);
+		// SetSize를 쓰면 글자의 위치(객체 안 / 힙)를 한 번 더 확인하므로 직접 쓴다
+		char* const data = Buffer();
+		std::memmove(data + size, _view.Data(), count);
+		size += count;
+		data[size] = '\0';
 		return *this;
 	}
 
@@ -211,8 +214,10 @@ namespace DreamSTL
 			Reallocate(CalculateGrowth(size + 1));
 		}
 
-		Buffer()[size] = _ch;
-		SetSize(size + 1);
+		char* const data = Buffer();
+		data[size] = _ch;
+		++size;
+		data[size] = '\0';
 		return *this;
 	}
 
@@ -498,7 +503,10 @@ namespace DreamSTL
 		}
 
 		char* newData = AllocateBuffer(_newCapacity);
-		std::memcpy(newData, Buffer(), size);
+		if (IsLocal())
+			std::memcpy(newData, storage.local, sizeof(storage.local));   // 크기가 고정이면 memcpy가 함수 호출 없이 끝난다
+		else
+			std::memcpy(newData, storage.heap, size);
 
 		AdoptBuffer(newData, _newCapacity);
 		SetSize(size);
