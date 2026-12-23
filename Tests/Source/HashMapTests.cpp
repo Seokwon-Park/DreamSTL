@@ -187,6 +187,7 @@ static_assert(!std::is_copy_assignable_v<DreamSTL::HashMapEntry<int, int>>);
 static_assert(!std::is_move_assignable_v<DreamSTL::HashMapEntry<int, int>>);
 static_assert(std::is_nothrow_move_constructible_v<HashMap<std::string, int>>);
 static_assert(std::is_nothrow_move_assignable_v<HashMap<std::string, int>>);
+static_assert(DreamSTL::IsContiguousIterator<HashMap<int, int>::Iterator>);
 static_assert(std::forward_iterator<HashMap<int, int>::Iterator>);
 static_assert(std::is_convertible_v<HashMap<int, int>::Iterator, HashMap<int, int>::ConstIterator>);
 static_assert(!std::is_convertible_v<HashMap<int, int>::ConstIterator, HashMap<int, int>::Iterator>);

@@ -87,7 +87,7 @@ namespace DreamSTL
 	template<typename Range>
 	constexpr auto Reversed(Range& _range) noexcept
 	{
-		using Iterator = decltype(std::begin(_range));
-		return Detail::ReversedRange<Iterator>{ ReverseIterator<Iterator>(std::end(_range)), ReverseIterator<Iterator>(std::begin(_range)) };
+		using Iterator = decltype(Begin(_range));
+		return Detail::ReversedRange<Iterator>{ ReverseIterator<Iterator>(End(_range)), ReverseIterator<Iterator>(Begin(_range)) };
 	}
 }

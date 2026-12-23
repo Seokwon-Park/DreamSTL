@@ -1,10 +1,10 @@
 #pragma once
 #include <compare>
 #include <cstddef>
-#include <iterator>
 #include <type_traits>
 
 #include "Core.h"
+#include "Iterator.h"
 
 namespace DreamSTL
 {
@@ -12,8 +12,6 @@ namespace DreamSTL
 	class ContiguousIterator
 	{
 	public:
-		using iterator_concept = std::contiguous_iterator_tag;
-		using iterator_category = std::random_access_iterator_tag;
 		using value_type = std::remove_cv_t<T>;
 		using element_type = T;
 		using difference_type = std::ptrdiff_t;
@@ -77,8 +75,8 @@ namespace DreamSTL
 		pointer ptr = nullptr;
 	};
 
-	static_assert(std::contiguous_iterator<ContiguousIterator<int>>);
-	static_assert(std::contiguous_iterator<ContiguousIterator<const int>>);
+	static_assert(IsContiguousIterator<ContiguousIterator<int>>);
+	static_assert(IsContiguousIterator<ContiguousIterator<const int>>);
 }
 
 #include "ContiguousIterator.inl"

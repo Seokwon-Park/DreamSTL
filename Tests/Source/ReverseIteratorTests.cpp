@@ -20,6 +20,11 @@ namespace
 	using ListReverse = List<int>::ReverseIterator;
 
 	// 표준 알고리즘이 요구하는 조건
+	static_assert(IsRandomAccessIterator<PointerReverse> && !IsContiguousIterator<PointerReverse>);
+	static_assert(IsRandomAccessIterator<ReverseIterator<ContiguousIterator<int>>>);
+	static_assert(IsBidirectionalIterator<ListReverse> && !IsRandomAccessIterator<ListReverse>);
+
+	// 이름표가 없어도 std 알고리즘이 연산을 보고 종류를 알아낸다
 	static_assert(std::random_access_iterator<PointerReverse> && !std::contiguous_iterator<PointerReverse>);
 	static_assert(std::random_access_iterator<ReverseIterator<ContiguousIterator<int>>>);
 	static_assert(std::bidirectional_iterator<ListReverse> && !std::random_access_iterator<ListReverse>);
@@ -61,9 +66,9 @@ TEST(ReverseIterator, IncompleteElement)
 	Node root;
 	for (int i = 1; i <= 3; ++i)
 	{
-		root.array.Add(Node{ i });
-		root.list.Add(Node{ i });
-		root.map.Add(i == 1 ? "a" : i == 2 ? "b" : "c", Node{ i });
+		root.array.Add(Node{ i, {}, {}, {} });
+		root.list.Add(Node{ i, {}, {}, {} });
+		root.map.Add(i == 1 ? "a" : i == 2 ? "b" : "c", Node{ i, {}, {}, {} });
 	}
 	CHECK(root.array.rbegin()->value == 3 && root.list.rbegin()->value == 3);
 	CHECK(root.map.Size() == 3 && root.map.Find("b")->GetValue().value == 2);

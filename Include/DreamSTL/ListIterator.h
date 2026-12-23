@@ -1,10 +1,10 @@
 #pragma once
 #include <cstddef>
-#include <iterator>
 #include <type_traits>
 #include <utility>
 
 #include "Core.h"
+#include "Iterator.h"
 
 namespace DreamSTL
 {
@@ -27,8 +27,6 @@ namespace DreamSTL
 	class ListIterator
 	{
 	public:
-		using iterator_concept = std::bidirectional_iterator_tag;
-		using iterator_category = std::bidirectional_iterator_tag;
 		using value_type = std::remove_cv_t<T>;
 		using difference_type = std::ptrdiff_t;
 		using pointer = T*;
@@ -72,8 +70,8 @@ namespace DreamSTL
 		ListNodeBase* node = nullptr;
 	};
 
-	static_assert(std::bidirectional_iterator<ListIterator<int>>);
-	static_assert(std::bidirectional_iterator<ListIterator<const int>>);
+	static_assert(IsBidirectionalIterator<ListIterator<int>> && !IsRandomAccessIterator<ListIterator<int>>);
+	static_assert(IsBidirectionalIterator<ListIterator<const int>>);
 }
 
 #include "ListIterator.inl"

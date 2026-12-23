@@ -1,9 +1,10 @@
 #pragma once
 #include <compare>
 #include <cstddef>
-#include <iterator>
 #include <type_traits>
 #include <utility>
+
+#include "Iterator.h"
 
 namespace DreamSTL
 {
@@ -18,16 +19,15 @@ namespace DreamSTL
 	class ReverseIterator
 	{
 	private:
-		// 한 번에 여러 칸을 건너뛸 수 있는지. T*와 ContiguousIterator는 되고 ListIterator는 안 된다
-		static constexpr bool IsRandomAccess = requires(Iterator& _it) { _it += 1; };
+		// 템플릿 매개변수의 조건으로 쓰면 이름만 적어도 검사해서, struct Node { Array<Node> children; }처럼
+		// 원소가 아직 완성되지 않은 곳에서 컴파일되지 않는다. 여기에 두면 실제로 쓸 때만 검사한다
+		static_assert(IsBidirectionalIterator<Iterator>, "뒤로도 갈 수 있는 Iterator만 뒤집을 수 있다");
+
+		static constexpr bool IsRandomAccess = IsRandomAccessIterator<Iterator>;
 
 	public:
-		// 거꾸로 가면 주소가 줄어들므로 contiguous는 될 수 없다
-		// 태그는 std 알고리즘에 넘길 때 필요한 이름표일 뿐, 여기서는 쓰지 않는다
-		using iterator_concept = std::conditional_t<IsRandomAccess, std::random_access_iterator_tag, std::bidirectional_iterator_tag>;
-		using iterator_category = iterator_concept;
-		using reference = decltype(*std::declval<Iterator&>());
-		using value_type = std::remove_cvref_t<reference>;
+		using reference = IteratorReference<Iterator>;
+		using value_type = IteratorValue<Iterator>;
 		using difference_type = std::ptrdiff_t;
 		using pointer = std::remove_reference_t<reference>*;
 
