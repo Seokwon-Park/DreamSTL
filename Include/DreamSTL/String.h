@@ -81,6 +81,11 @@ namespace DreamSTL
 
 		// ───────────── 읽기 전용: StringView에 위임 ─────────────
 		[[nodiscard]] SizeType   Find(StringView _target, SizeType _start = 0) const;
+		[[nodiscard]] SizeType   FindLast(StringView _target) const;
+		[[nodiscard]] SizeType   FindAnyOf(StringView _chars, SizeType _start = 0) const;
+		[[nodiscard]] SizeType   FindNotAnyOf(StringView _chars, SizeType _start = 0) const;
+		[[nodiscard]] SizeType   FindLastAnyOf(StringView _chars) const;
+		[[nodiscard]] SizeType   FindLastNotAnyOf(StringView _chars) const;
 		[[nodiscard]] bool       Contains(StringView _target) const;
 		[[nodiscard]] bool       StartsWith(StringView _prefix) const;
 		[[nodiscard]] bool       EndsWith(StringView _suffix) const;
@@ -143,6 +148,13 @@ namespace DreamSTL
 	template<typename A> [[nodiscard]] BasicString<A> operator+(const BasicString<A>& _lhs, StringView _rhs);
 	template<typename A> [[nodiscard]] BasicString<A> operator+(StringView _lhs, const BasicString<A>& _rhs);
 	template<typename A> [[nodiscard]] BasicString<A> operator+(const BasicString<A>& _lhs, const BasicString<A>& _rhs);   // 위 둘 사이의 모호함 해결
+
+	// 한쪽이 곧 사라질 String이면 새로 만들지 않고 그 버퍼에 이어 쓴다. a + "_" + b + ".png"에서 두 번째 +부터 여기로 온다
+	template<typename A> [[nodiscard]] BasicString<A> operator+(BasicString<A>&& _lhs, StringView _rhs);
+	template<typename A> [[nodiscard]] BasicString<A> operator+(BasicString<A>&& _lhs, const BasicString<A>& _rhs);
+	template<typename A> [[nodiscard]] BasicString<A> operator+(StringView _lhs, BasicString<A>&& _rhs);
+	template<typename A> [[nodiscard]] BasicString<A> operator+(BasicString<A>&& _lhs, BasicString<A>&& _rhs);        // 아래 둘은 모호함 해결
+	template<typename A> [[nodiscard]] BasicString<A> operator+(const BasicString<A>& _lhs, BasicString<A>&& _rhs);   // 할당자는 왼쪽 것을 쓰므로 새로 만든다
 }
 
 // StringView의 해시를 그대로 쓴다. 내용이 같은 String과 StringView의 해시가 같아야 하기 때문

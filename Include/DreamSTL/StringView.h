@@ -36,6 +36,13 @@ namespace DreamSTL
 		// 검색. 없으면 InvalidIndex. 빈 문자열은 어디에나 있는 것으로 본다
 		[[nodiscard]] constexpr SizeType Find(StringView _target, SizeType _start = 0) const;
 		[[nodiscard]] constexpr SizeType FindLast(StringView _target) const;
+
+		// _chars에 든 글자 중 하나라도 찾기. Not이 붙으면 _chars에 없는 글자를 찾는다. 바이트 단위라서 _chars에는 ASCII만 넣을 것
+		[[nodiscard]] constexpr SizeType FindAnyOf(StringView _chars, SizeType _start = 0) const;
+		[[nodiscard]] constexpr SizeType FindNotAnyOf(StringView _chars, SizeType _start = 0) const;
+		[[nodiscard]] constexpr SizeType FindLastAnyOf(StringView _chars) const;
+		[[nodiscard]] constexpr SizeType FindLastNotAnyOf(StringView _chars) const;
+
 		[[nodiscard]] constexpr bool     Contains(StringView _target) const;
 		[[nodiscard]] constexpr bool     StartsWith(StringView _prefix) const;
 		[[nodiscard]] constexpr bool     EndsWith(StringView _suffix) const;

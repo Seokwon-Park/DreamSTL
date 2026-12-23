@@ -89,6 +89,52 @@ namespace DreamSTL
 			return _last;
 		}
 
+		// 글자 집합. 글자 값 256개를 비트 하나씩으로 표시해서, 집합이 커도 확인은 한 번에 끝난다
+		class CharSet
+		{
+		public:
+			constexpr explicit CharSet(StringView _chars) noexcept
+			{
+				for (char ch : _chars)
+				{
+					const unsigned char value = static_cast<unsigned char>(ch);
+					bits[value / 64] |= 1ull << (value % 64);
+				}
+			}
+
+			[[nodiscard]] constexpr bool Contains(char _ch) const noexcept
+			{
+				const unsigned char value = static_cast<unsigned char>(_ch);
+				return (bits[value / 64] >> (value % 64) & 1) != 0;
+			}
+
+		private:
+			unsigned long long bits[4] = {};
+		};
+
+		// _isInSet이 true면 집합에 있는 글자를, false면 없는 글자를 찾는다
+		[[nodiscard]] constexpr StringView::SizeType FindCharFrom(StringView _view, CharSet _set, bool _isInSet, StringView::SizeType _start) noexcept
+		{
+			const char* const data = _view.Data();
+			for (StringView::SizeType i = _start; i < _view.Size(); ++i)
+			{
+				if (_set.Contains(data[i]) == _isInSet)
+					return i;
+			}
+			return StringView::InvalidIndex;
+		}
+
+		[[nodiscard]] constexpr StringView::SizeType FindLastChar(StringView _view, CharSet _set, bool _isInSet) noexcept
+		{
+			const char* const data = _view.Data();
+			for (StringView::SizeType i = _view.Size(); i > 0; --i)
+			{
+				if (_set.Contains(data[i - 1]) == _isInSet)
+					return i - 1;
+			}
+			return StringView::InvalidIndex;
+		}
+
 		// FNV-1a (64비트)
 		[[nodiscard]] constexpr std::size_t HashChars(const char* _str, std::size_t _count) noexcept
 		{
@@ -199,6 +245,26 @@ namespace DreamSTL
 				return i - 1;
 		}
 		return InvalidIndex;
+	}
+
+	constexpr StringView::SizeType StringView::FindAnyOf(StringView _chars, SizeType _start) const
+	{
+		return Detail::FindCharFrom(*this, Detail::CharSet(_chars), true, _start);
+	}
+
+	constexpr StringView::SizeType StringView::FindNotAnyOf(StringView _chars, SizeType _start) const
+	{
+		return Detail::FindCharFrom(*this, Detail::CharSet(_chars), false, _start);
+	}
+
+	constexpr StringView::SizeType StringView::FindLastAnyOf(StringView _chars) const
+	{
+		return Detail::FindLastChar(*this, Detail::CharSet(_chars), true);
+	}
+
+	constexpr StringView::SizeType StringView::FindLastNotAnyOf(StringView _chars) const
+	{
+		return Detail::FindLastChar(*this, Detail::CharSet(_chars), false);
 	}
 
 	constexpr bool StringView::Contains(StringView _target) const

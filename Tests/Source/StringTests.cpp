@@ -401,6 +401,68 @@ TEST(String, Concatenate)
 	CHECK(Is(String() + String(), ""));
 }
 
+// 왼쪽과 오른쪽이 각각 이름 있는 String, 임시 String, 글자 배열, StringView인 모든 조합이 모호하지 않아야 한다
+TEST(String, ConcatenateTemporaries)
+{
+	const String a("left");
+	const String b("right");
+	const StringView view("view");
+	CHECK(String(a) + String(b) == "leftright");
+	CHECK(a + String(b) == "leftright");
+	CHECK(String(a) + b == "leftright");
+	CHECK(String(a) + "x" == "leftx");
+	CHECK("x" + String(b) == "xright");
+	CHECK(String(a) + view == "leftview");
+	CHECK(view + String(b) == "viewright");
+	CHECK("[" + a + ", " + b + "] " + view + "/" + (a + b) == "[left, right] view/leftright");
+	CHECK(a == "left" && b == "right");   // 이름 있는 쪽은 바뀌지 않는다
+
+	// 짧은 것과 긴 것이 섞여도, 자기 자신을 이어 붙여도 같다
+	bool same = true;
+	for (unsigned int length = 0; length < 50; ++length)
+	{
+		const std::string source(length, 's');
+		String self(source.c_str());
+		same = same && (std::move(self) + StringView(self)) == StringView((source + source).c_str());
+
+		String tail(source.c_str());
+		same = same && (StringView(tail) + std::move(tail)) == StringView((source + source).c_str());
+	}
+	CHECK(same);
+}
+
+TEST(String, ConcatenateReusesBuffer)
+{
+	TaggedAllocator::Reset();
+	{
+		const TaggedString name("a name longer than fifteen");   // 26자
+		TaggedAllocator::allocations = 0;
+
+		const TaggedString two = name + "_" + "123";             // 30자. 처음에 31자까지 자리를 잡는다
+		CHECK(two == "a name longer than fifteen_123");
+		CHECK(TaggedAllocator::allocations == 1);
+
+		// 왼쪽 할당자를 쓴다는 규칙은 임시 String에서도 그대로다
+		const TaggedString left(TaggedAllocator{ 1 });
+		CHECK((left + TaggedString(TaggedAllocator{ 2 })).GetAllocator().id == 1);
+		CHECK((TaggedString(TaggedAllocator{ 2 }) + left).GetAllocator().id == 2);
+		CHECK((TaggedString(TaggedAllocator{ 2 }) + TaggedString(TaggedAllocator{ 3 })).GetAllocator().id == 2);
+	}
+	CHECK(TaggedAllocator::errors == 0);
+	CHECK(TaggedAllocator::liveBlocks == 0);
+}
+
+TEST(String, FindForwards)
+{
+	const String path("Asset/Model\\hero.fbx");
+	CHECK(path.FindLast("e") == 13);
+	CHECK(path.FindAnyOf("/\\") == 5);
+	CHECK(path.FindAnyOf("/\\", 6) == 11);
+	CHECK(path.FindNotAnyOf("Aset") == 5);
+	CHECK(path.FindLastAnyOf("/\\") == 11);
+	CHECK(path.FindLastNotAnyOf(".fbx") == 15);
+}
+
 TEST(String, Hash)
 {
 	const String s("hello");

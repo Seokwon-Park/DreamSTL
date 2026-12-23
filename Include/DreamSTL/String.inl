@@ -183,8 +183,9 @@ namespace DreamSTL
 
 	// ---------------------------------------------------------------- 수정
 
+	// 부른 자리에 펼쳐지면 "_"처럼 길이를 아는 글자는 memmove를 부르지 않고 바로 쓴다. 짧은 문자열에서는 함수 호출이 복사보다 비싸다
 	template<typename Allocator>
-	inline BasicString<Allocator>& BasicString<Allocator>::Append(StringView _view)
+	DS_FORCE_INLINE BasicString<Allocator>& BasicString<Allocator>::Append(StringView _view)
 	{
 		const SizeType count = _view.Size();
 		if (count == 0)
@@ -330,6 +331,36 @@ namespace DreamSTL
 	inline typename BasicString<Allocator>::SizeType BasicString<Allocator>::Find(StringView _target, SizeType _start) const
 	{
 		return StringView(*this).Find(_target, _start);
+	}
+
+	template<typename Allocator>
+	inline typename BasicString<Allocator>::SizeType BasicString<Allocator>::FindLast(StringView _target) const
+	{
+		return StringView(*this).FindLast(_target);
+	}
+
+	template<typename Allocator>
+	inline typename BasicString<Allocator>::SizeType BasicString<Allocator>::FindAnyOf(StringView _chars, SizeType _start) const
+	{
+		return StringView(*this).FindAnyOf(_chars, _start);
+	}
+
+	template<typename Allocator>
+	inline typename BasicString<Allocator>::SizeType BasicString<Allocator>::FindNotAnyOf(StringView _chars, SizeType _start) const
+	{
+		return StringView(*this).FindNotAnyOf(_chars, _start);
+	}
+
+	template<typename Allocator>
+	inline typename BasicString<Allocator>::SizeType BasicString<Allocator>::FindLastAnyOf(StringView _chars) const
+	{
+		return StringView(*this).FindLastAnyOf(_chars);
+	}
+
+	template<typename Allocator>
+	inline typename BasicString<Allocator>::SizeType BasicString<Allocator>::FindLastNotAnyOf(StringView _chars) const
+	{
+		return StringView(*this).FindLastNotAnyOf(_chars);
 	}
 
 	template<typename Allocator>
@@ -565,11 +596,21 @@ namespace DreamSTL
 
 	// ---------------------------------------------------------------- 결합
 
+	namespace Detail
+	{
+		// '\0'까지 16의 배수가 되도록 올린다. 힙은 어차피 16바이트 단위로 내주므로 메모리는 그대로고, a + b + c에서 이어 쓸 자리가 생긴다
+		template<typename SizeType>
+		[[nodiscard]] constexpr SizeType RoundUpCapacity(SizeType _capacity) noexcept
+		{
+			return _capacity | 15;
+		}
+	}
+
 	template<typename A>
 	inline BasicString<A> operator+(const BasicString<A>& _lhs, StringView _rhs)
 	{
 		BasicString<A> result(_lhs.GetAllocator());
-		result.Reserve(_lhs.Size() + _rhs.Size());
+		result.Reserve(Detail::RoundUpCapacity(_lhs.Size() + _rhs.Size()));
 		result.Append(_lhs).Append(_rhs);
 		return result;
 	}
@@ -578,13 +619,44 @@ namespace DreamSTL
 	inline BasicString<A> operator+(StringView _lhs, const BasicString<A>& _rhs)
 	{
 		BasicString<A> result(_rhs.GetAllocator());
-		result.Reserve(_lhs.Size() + _rhs.Size());
+		result.Reserve(Detail::RoundUpCapacity(_lhs.Size() + _rhs.Size()));
 		result.Append(_lhs).Append(_rhs);
 		return result;
 	}
 
 	template<typename A>
 	inline BasicString<A> operator+(const BasicString<A>& _lhs, const BasicString<A>& _rhs)
+	{
+		return _lhs + StringView(_rhs);
+	}
+
+	template<typename A>
+	inline BasicString<A> operator+(BasicString<A>&& _lhs, StringView _rhs)
+	{
+		return std::move(_lhs.Append(_rhs));
+	}
+
+	template<typename A>
+	inline BasicString<A> operator+(BasicString<A>&& _lhs, const BasicString<A>& _rhs)
+	{
+		return std::move(_lhs.Append(_rhs));
+	}
+
+	template<typename A>
+	inline BasicString<A> operator+(StringView _lhs, BasicString<A>&& _rhs)
+	{
+		_rhs.Insert(0, _lhs);
+		return std::move(_rhs);
+	}
+
+	template<typename A>
+	inline BasicString<A> operator+(BasicString<A>&& _lhs, BasicString<A>&& _rhs)
+	{
+		return std::move(_lhs.Append(_rhs));
+	}
+
+	template<typename A>
+	inline BasicString<A> operator+(const BasicString<A>& _lhs, BasicString<A>&& _rhs)
 	{
 		return _lhs + StringView(_rhs);
 	}

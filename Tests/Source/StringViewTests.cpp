@@ -139,6 +139,52 @@ TEST(StringView, FindMatchesStd)
 	CHECK(same);
 }
 
+TEST(StringView, FindAnyOf)
+{
+	StringView view("  key = value  ");
+	CHECK(view.FindAnyOf("=k") == 2);
+	CHECK(view.FindAnyOf("=k", 3) == 6);
+	CHECK(view.FindNotAnyOf(" ") == 2);
+	CHECK(view.FindLastAnyOf("=k") == 6);
+	CHECK(view.FindLastNotAnyOf(" ") == 12);
+	CHECK(view.FindAnyOf("") == StringView::InvalidIndex);
+	CHECK(view.FindNotAnyOf("") == 0);
+	CHECK(view.FindLastNotAnyOf("") == view.Size() - 1);
+	CHECK(view.FindAnyOf("k", 100) == StringView::InvalidIndex);
+	CHECK(view.FindNotAnyOf("k", 100) == StringView::InvalidIndex);
+	CHECK(StringView().FindAnyOf("a") == StringView::InvalidIndex);
+	CHECK(StringView().FindLastNotAnyOf("a") == StringView::InvalidIndex);
+	CHECK(StringView("a\xFF\x80", 3).FindAnyOf("\x80") == 2);   // 128 이상의 바이트도 구분한다
+
+	static_assert(StringView("a/b\\c").FindLastAnyOf("/\\") == 3);
+}
+
+TEST(StringView, FindAnyOfMatchesStd)
+{
+	unsigned int seed = 777;
+	auto next = [&seed] { seed = seed * 1103515245u + 12345u; return (seed >> 16) & 0x7FFF; };
+
+	bool same = true;
+	for (int round = 0; round < 3000; ++round)
+	{
+		std::string text(next() % 40, '\0');
+		std::string chars(next() % 6, '\0');
+		for (char& ch : text)
+			ch = static_cast<char>(next() % 8 * 36);   // 0부터 252까지 고르게
+		for (char& ch : chars)
+			ch = static_cast<char>(next() % 8 * 36);
+
+		const StringView view(text.data(), static_cast<unsigned int>(text.size()));
+		const StringView set(chars.data(), static_cast<unsigned int>(chars.size()));
+		const unsigned int start = next() % 45;
+		same = same && view.FindAnyOf(set, start) == static_cast<unsigned int>(text.find_first_of(chars, start));
+		same = same && view.FindNotAnyOf(set, start) == static_cast<unsigned int>(text.find_first_not_of(chars, start));
+		same = same && view.FindLastAnyOf(set) == static_cast<unsigned int>(text.find_last_of(chars));
+		same = same && view.FindLastNotAnyOf(set) == static_cast<unsigned int>(text.find_last_not_of(chars));
+	}
+	CHECK(same);
+}
+
 TEST(StringView, StartsEndsContains)
 {
 	StringView view("Assets/Hero.fbx");
