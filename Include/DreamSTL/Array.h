@@ -10,6 +10,7 @@
 #include "Algorithm.h"
 #include "Core.h"
 #include "DefaultAllocator.h"
+#include "ReverseIterator.h"
 
 namespace DreamSTL
 {
@@ -25,6 +26,8 @@ namespace DreamSTL
 		// 클래스로 감싸면 MSVC가 합산 같은 루프를 SIMD로 바꾸지 못해서 포인터를 그대로 쓴다
 		using Iterator = T*;
 		using ConstIterator = const T*;
+		using ReverseIterator = DreamSTL::ReverseIterator<Iterator>;
+		using ConstReverseIterator = DreamSTL::ReverseIterator<ConstIterator>;
 
 	public:
 		// 생성 / 소멸
@@ -62,6 +65,11 @@ namespace DreamSTL
 		[[nodiscard]] ConstIterator begin() const noexcept { return data; }
 		[[nodiscard]] Iterator      end() noexcept { return data + size; }
 		[[nodiscard]] ConstIterator end() const noexcept { return data + size; }
+
+		[[nodiscard]] ReverseIterator      rbegin() noexcept { return ReverseIterator(end()); }
+		[[nodiscard]] ConstReverseIterator rbegin() const noexcept { return ConstReverseIterator(end()); }
+		[[nodiscard]] ReverseIterator      rend() noexcept { return ReverseIterator(begin()); }
+		[[nodiscard]] ConstReverseIterator rend() const noexcept { return ConstReverseIterator(begin()); }
 
 		// 크기 / 용량
 		[[nodiscard]] SizeType Size() const noexcept { return size; }

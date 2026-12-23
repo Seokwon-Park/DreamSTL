@@ -5,6 +5,7 @@
 #include <limits>
 
 #include "Core.h"
+#include "ReverseIterator.h"
 
 namespace DreamSTL
 {
@@ -26,6 +27,9 @@ namespace DreamSTL
 
 		[[nodiscard]] constexpr const char* begin() const noexcept { return data; }
 		[[nodiscard]] constexpr const char* end() const noexcept { return data + size; }
+
+		[[nodiscard]] constexpr ReverseIterator<const char*> rbegin() const noexcept { return ReverseIterator<const char*>(end()); }
+		[[nodiscard]] constexpr ReverseIterator<const char*> rend() const noexcept { return ReverseIterator<const char*>(begin()); }
 
 		// 부분 문자열: 복사 없이 범위만 좁힘. 길이가 끝을 넘으면 끝까지만
 		[[nodiscard]] constexpr StringView Substring(SizeType _start, SizeType _length = InvalidIndex) const;   // DS_ASSERT(_start <= size)

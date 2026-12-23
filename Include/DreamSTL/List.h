@@ -8,6 +8,7 @@
 #include "Core.h"
 #include "DefaultAllocator.h"
 #include "ListIterator.h"
+#include "ReverseIterator.h"
 
 namespace DreamSTL
 {
@@ -22,8 +23,8 @@ namespace DreamSTL
 
 		using Iterator = ListIterator<T>;
 		using ConstIterator = ListIterator<const T>;
-		using ReverseIterator = std::reverse_iterator<Iterator>;
-		using ConstReverseIterator = std::reverse_iterator<ConstIterator>;
+		using ReverseIterator = DreamSTL::ReverseIterator<Iterator>;
+		using ConstReverseIterator = DreamSTL::ReverseIterator<ConstIterator>;
 
 	public:
 		// 생성 / 소멸

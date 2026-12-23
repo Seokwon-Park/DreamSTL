@@ -7,6 +7,7 @@
 
 #include "Core.h"
 #include "DefaultAllocator.h"
+#include "ReverseIterator.h"
 #include "StringView.h"
 
 namespace DreamSTL
@@ -65,6 +66,11 @@ namespace DreamSTL
 		[[nodiscard]] char* end() noexcept { return Buffer() + size; }
 		[[nodiscard]] const char* begin() const noexcept { return Buffer(); }
 		[[nodiscard]] const char* end() const noexcept { return Buffer() + size; }
+
+		[[nodiscard]] ReverseIterator<char*> rbegin() noexcept { return ReverseIterator<char*>(end()); }
+		[[nodiscard]] ReverseIterator<char*> rend() noexcept { return ReverseIterator<char*>(begin()); }
+		[[nodiscard]] ReverseIterator<const char*> rbegin() const noexcept { return ReverseIterator<const char*>(end()); }
+		[[nodiscard]] ReverseIterator<const char*> rend() const noexcept { return ReverseIterator<const char*>(begin()); }
 
 		// ───────────── 수정 ─────────────
 		BasicString& Append(StringView _view);                    // 핵심 함수
