@@ -75,7 +75,7 @@ namespace DreamSTL
 
 			const __m128i key = Broadcast(_value);
 
-			// 1단계: 64바이트(블록 4개)씩. 이 안에 있는지 없는지만 확인한다.
+			// 1단계: 64바이트(블록 4개)씩. 넷을 합쳐 이 안에 있는지만 먼저 확인한다.
 			for (; _last - _first >= PerBlock * 4; _first += PerBlock * 4)
 			{
 				const __m128i r0 = CompareBlock(_first, key);
@@ -85,7 +85,24 @@ namespace DreamSTL
 
 				const __m128i any = _mm_or_si128(_mm_or_si128(r0, r1), _mm_or_si128(r2, r3));
 				if (_mm_movemask_epi8(any) != 0)
-					break;   // 이 64바이트 안에 있다. 정확한 위치는 2단계가 찾는다.
+				{
+					// 이 64바이트 안에 있다. 바이트마다 1비트씩 모은 64비트 마스크에서 가장 앞의 1이 그 위치다.
+					if constexpr (sizeof(T) == 4)
+					{
+						// 원소마다 16비트씩, 다시 8비트씩으로 줄여 마스크를 한 번만 뽑는다
+						const __m128i packed = _mm_packs_epi16(_mm_packs_epi32(r0, r1), _mm_packs_epi32(r2, r3));
+						return _first + std::countr_zero(static_cast<unsigned>(_mm_movemask_epi8(packed)));
+					}
+					else
+					{
+						const unsigned long long mask =
+							static_cast<unsigned long long>(_mm_movemask_epi8(r0))
+							| (static_cast<unsigned long long>(_mm_movemask_epi8(r1)) << 16)
+							| (static_cast<unsigned long long>(_mm_movemask_epi8(r2)) << 32)
+							| (static_cast<unsigned long long>(_mm_movemask_epi8(r3)) << 48);
+						return _first + std::countr_zero(mask) / static_cast<int>(sizeof(T));
+					}
+				}
 			}
 
 			// 2단계: 16바이트(블록 1개)씩. 찾으면 위치까지 계산한다.
