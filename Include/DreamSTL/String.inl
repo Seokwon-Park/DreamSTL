@@ -29,10 +29,8 @@ namespace DreamSTL
 	template<typename Allocator>
 	inline BasicString<Allocator>::BasicString(SizeType _count, char _ch)
 	{
-		if (_count == 0) return;
-
-		Reallocate(_count);
-		std::memset(data, _ch, _count);
+		Reserve(_count);
+		std::memset(Buffer(), _ch, _count);
 		SetSize(_count);
 	}
 
@@ -40,22 +38,28 @@ namespace DreamSTL
 	inline BasicString<Allocator>::BasicString(const BasicString& _other)
 		: allocator(_other.allocator)
 	{
-		*this = StringView(_other);
+		if (_other.IsLocal())
+		{
+			storage = _other.storage;   // 길이와 상관없이 16바이트를 한 번에 복사하는 것이 가장 빠르다
+			size = _other.size;
+		}
+		else
+		{
+			*this = StringView(_other);
+		}
 	}
 
 	template<typename Allocator>
 	inline BasicString<Allocator>::BasicString(BasicString&& _other) noexcept
-		: data(_other.data), size(_other.size), capacity(_other.capacity), allocator(std::move(_other.allocator))
+		: storage(_other.storage), size(_other.size), capacity(_other.capacity), allocator(std::move(_other.allocator))
 	{
-		_other.data = nullptr;
-		_other.size = 0;
-		_other.capacity = 0;
+		_other.ResetToLocal();
 	}
 
 	template<typename Allocator>
 	inline BasicString<Allocator>::~BasicString()
 	{
-		DeallocateBuffer(data, capacity);
+		DeallocateBuffer();
 	}
 
 	template<typename Allocator>
@@ -83,16 +87,14 @@ namespace DreamSTL
 	{
 		if (this != &_other)
 		{
-			DeallocateBuffer(data, capacity);
+			DeallocateBuffer();
 
-			data = _other.data;
+			storage = _other.storage;
 			size = _other.size;
 			capacity = _other.capacity;
 			allocator = std::move(_other.allocator);
 
-			_other.data = nullptr;
-			_other.size = 0;
-			_other.capacity = 0;
+			_other.ResetToLocal();
 		}
 		return *this;
 	}
@@ -108,9 +110,9 @@ namespace DreamSTL
 			std::memcpy(newData, _view.Data(), count);
 			AdoptBuffer(newData, count);   // _view가 옛 버퍼를 가리킬 수 있으므로 복사한 뒤에 해제한다
 		}
-		else if (count > 0)
+		else
 		{
-			std::memmove(data, _view.Data(), count);   // 자기 일부를 대입하면 구간이 겹친다
+			std::memmove(Buffer(), _view.Data(), count);   // 자기 일부를 대입하면 구간이 겹친다
 		}
 
 		SetSize(count);
@@ -143,7 +145,7 @@ namespace DreamSTL
 			{
 				Reallocate(CalculateGrowth(_newSize));
 			}
-			std::memset(data + size, _fill, _newSize - size);
+			std::memset(Buffer() + size, _fill, _newSize - size);
 		}
 		SetSize(_newSize);
 	}
@@ -151,7 +153,7 @@ namespace DreamSTL
 	template<typename Allocator>
 	inline void BasicString<Allocator>::Shrink()
 	{
-		if (size < capacity)
+		if (!IsLocal() && size < capacity)
 			Reallocate(size);
 	}
 
@@ -168,7 +170,7 @@ namespace DreamSTL
 	{
 		DS_ASSERT(_index < size);
 
-		return data[_index];
+		return Buffer()[_index];
 	}
 
 	template<typename Allocator>
@@ -176,7 +178,7 @@ namespace DreamSTL
 	{
 		DS_ASSERT(_index < size);
 
-		return data[_index];
+		return Buffer()[_index];
 	}
 
 	// ---------------------------------------------------------------- 수정
@@ -196,7 +198,7 @@ namespace DreamSTL
 
 		// 자기 자신을 붙여도 원본은 size 앞, 목적지는 size 뒤라서 보통은 겹치지 않는다.
 		// 다만 _view가 끝의 '\0'까지 포함하면 그 한 칸이 겹치므로 memmove를 쓴다
-		std::memmove(data + size, _view.Data(), count);
+		std::memmove(Buffer() + size, _view.Data(), count);
 		SetSize(size + count);
 		return *this;
 	}
@@ -209,7 +211,7 @@ namespace DreamSTL
 			Reallocate(CalculateGrowth(size + 1));
 		}
 
-		data[size] = _ch;
+		Buffer()[size] = _ch;
 		SetSize(size + 1);
 		return *this;
 	}
@@ -241,6 +243,7 @@ namespace DreamSTL
 			return;
 		}
 
+		char* const data = Buffer();
 		const bool isInside = PointsInside(_view);   // 옮기기 전의 위치로 판단해야 한다
 		char* const gap = data + _index;
 		std::memmove(gap + count, gap, size - _index + 1);   // 끝의 '\0'까지 옮긴다
@@ -272,6 +275,7 @@ namespace DreamSTL
 
 		const SizeType remaining = size - _index;
 		const SizeType count = (_count < remaining) ? _count : remaining;
+		char* const data = Buffer();
 
 		std::memmove(data + _index, data + _index + count, remaining - count);
 		SetSize(size - count);
@@ -298,6 +302,7 @@ namespace DreamSTL
 	template<typename Allocator>
 	inline void BasicString<Allocator>::ToLower()
 	{
+		char* const data = Buffer();
 		for (SizeType i = 0; i < size; ++i)
 		{
 			data[i] = Detail::ToLowerAscii(data[i]);
@@ -307,6 +312,7 @@ namespace DreamSTL
 	template<typename Allocator>
 	inline void BasicString<Allocator>::ToUpper()
 	{
+		char* const data = Buffer();
 		for (SizeType i = 0; i < size; ++i)
 		{
 			data[i] = Detail::ToUpperAscii(data[i]);
@@ -383,11 +389,9 @@ namespace DreamSTL
 		const SizeType newCapacity = CalculateGrowth(newSize);
 		char* newData = AllocateBuffer(newCapacity);
 
-		if (size > 0)
-		{
-			std::memcpy(newData, data, _index);
-			std::memcpy(newData + _index + count, data + _index, size - _index);
-		}
+		const char* const data = Buffer();
+		std::memcpy(newData, data, _index);
+		std::memcpy(newData + _index + count, data + _index, size - _index);
 		std::memcpy(newData + _index, _view.Data(), count);
 
 		AdoptBuffer(newData, newCapacity);
@@ -398,6 +402,7 @@ namespace DreamSTL
 	inline void BasicString<Allocator>::ReplaceInPlace(SizeType _firstMatch, StringView _from, StringView _to) noexcept
 	{
 		// 쓰는 위치는 읽는 위치를 앞지르지 않으므로 아직 읽지 않은 부분은 원래 내용 그대로다
+		char* const data = Buffer();
 		SizeType read = _firstMatch;
 		SizeType write = _firstMatch;
 
@@ -432,8 +437,13 @@ namespace DreamSTL
 		// 옛 버퍼는 끝까지 그대로 두므로 _from과 _to가 그 안을 가리켜도 안전하다
 		const SizeType newSize = static_cast<SizeType>(required);
 		const SizeType newCapacity = (newSize < capacity) ? capacity : newSize;   // Reserve해 둔 용량은 줄이지 않는다
-		char* newData = AllocateBuffer(newCapacity);
 
+		// 결과도 객체 안에 들어가면 할당하지 않고 스택에서 만든 뒤 옮긴다
+		const bool fitsLocal = (newCapacity == LocalCapacity);
+		Storage temp;
+		char* newData = fitsLocal ? temp.local : AllocateBuffer(newCapacity);
+
+		const char* const data = Buffer();
 		SizeType read = 0;
 		char* write = newData;
 		for (SizeType match = _firstMatch; match != InvalidIndex; match = Find(_from, read))
@@ -446,7 +456,10 @@ namespace DreamSTL
 		}
 		std::memcpy(write, data + read, size - read);
 
-		AdoptBuffer(newData, newCapacity);
+		if (fitsLocal)
+			std::memcpy(storage.local, temp.local, newSize);
+		else
+			AdoptBuffer(newData, newCapacity);
 		SetSize(newSize);
 	}
 
@@ -460,12 +473,7 @@ namespace DreamSTL
 			return MaxCapacity;
 		}
 
-		SizeType geometric = capacity + capacity / 2;
-		if (geometric < 15)
-		{
-			geometric = 15;   // '\0'까지 16바이트. 힙은 어차피 16바이트 단위로 내준다
-		}
-
+		const SizeType geometric = capacity + capacity / 2;
 		return (geometric < _required) ? _required : geometric;
 	}
 
@@ -474,17 +482,23 @@ namespace DreamSTL
 	{
 		DS_ASSERT(_newCapacity >= size);
 
-		if (_newCapacity == 0)
+		if (_newCapacity <= LocalCapacity)
 		{
-			AdoptBuffer(nullptr, 0);
+			if (!IsLocal())
+			{
+				// local에 쓰면 같은 자리의 heap 포인터가 덮이므로 먼저 빼 둔다
+				char* const oldData = storage.heap;
+				const SizeType oldCapacity = capacity;
+				std::memcpy(storage.local, oldData, size);
+				allocator.Deallocate(oldData, static_cast<std::size_t>(oldCapacity) + 1, alignof(char));
+				capacity = LocalCapacity;
+				SetSize(size);
+			}
 			return;
 		}
 
 		char* newData = AllocateBuffer(_newCapacity);
-		if (size > 0)
-		{
-			std::memcpy(newData, data, size);
-		}
+		std::memcpy(newData, Buffer(), size);
 
 		AdoptBuffer(newData, _newCapacity);
 		SetSize(size);
@@ -494,18 +508,25 @@ namespace DreamSTL
 	inline void BasicString<Allocator>::SetSize(SizeType _newSize) noexcept
 	{
 		size = _newSize;
-		if (data != nullptr)
-		{
-			data[_newSize] = '\0';
-		}
+		Buffer()[_newSize] = '\0';
 	}
 
 	template<typename Allocator>
 	inline void BasicString<Allocator>::AdoptBuffer(char* _newData, SizeType _newCapacity) noexcept
 	{
-		DeallocateBuffer(data, capacity);
-		data = _newData;
+		DS_ASSERT(_newCapacity > LocalCapacity);
+
+		DeallocateBuffer();
+		storage.heap = _newData;
 		capacity = _newCapacity;
+	}
+
+	template<typename Allocator>
+	inline void BasicString<Allocator>::ResetToLocal() noexcept
+	{
+		storage.local[0] = '\0';
+		size = 0;
+		capacity = LocalCapacity;
 	}
 
 	template<typename Allocator>
@@ -517,11 +538,11 @@ namespace DreamSTL
 	}
 
 	template<typename Allocator>
-	inline void BasicString<Allocator>::DeallocateBuffer(char* _ptr, SizeType _capacity) noexcept
+	inline void BasicString<Allocator>::DeallocateBuffer() noexcept
 	{
-		if (_ptr != nullptr)
+		if (!IsLocal())
 		{
-			allocator.Deallocate(_ptr, static_cast<std::size_t>(_capacity) + 1, alignof(char));
+			allocator.Deallocate(storage.heap, static_cast<std::size_t>(capacity) + 1, alignof(char));
 		}
 	}
 
@@ -529,9 +550,9 @@ namespace DreamSTL
 	inline bool BasicString<Allocator>::PointsInside(StringView _view) const noexcept
 	{
 		// 서로 다른 버퍼의 포인터끼리 < 로 비교하는 것은 표준이 보장하지 않으므로 정수로 바꿔 비교한다
-		const std::uintptr_t begin = reinterpret_cast<std::uintptr_t>(data);
+		const std::uintptr_t begin = reinterpret_cast<std::uintptr_t>(Buffer());
 		const std::uintptr_t view = reinterpret_cast<std::uintptr_t>(_view.Data());
-		return data != nullptr && view >= begin && view <= begin + capacity;
+		return view >= begin && view <= begin + capacity;
 	}
 
 	// ---------------------------------------------------------------- 결합

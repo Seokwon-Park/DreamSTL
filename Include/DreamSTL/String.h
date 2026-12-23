@@ -12,6 +12,7 @@
 namespace DreamSTL
 {
 	// 문자열을 소유하는 컨테이너. 버퍼는 항상 '\0'으로 끝난다.
+	// 15자까지는 할당하지 않고 객체 안에 저장한다. 그래서 짧은 문자열은 이동하면 글자의 주소가 바뀐다.
 	// StringView를 받는 수정 함수는 모두 자기 자신의 일부를 넘겨도 안전하다.
 	template<typename Allocator = DefaultAllocator>
 	class BasicString
@@ -33,7 +34,7 @@ namespace DreamSTL
 		BasicString(SizeType _count, char _ch);
 
 		BasicString(const BasicString& _other);
-		BasicString(BasicString&& _other) noexcept;               // 포인터만 가져오고 _other는 빈 상태로
+		BasicString(BasicString&& _other) noexcept;               // 할당하지 않는다. _other는 빈 상태로
 		~BasicString();
 
 		BasicString& operator=(const BasicString& _other);
@@ -43,13 +44,13 @@ namespace DreamSTL
 		BasicString& operator=(std::nullptr_t) = delete;          // s = nullptr, s = {}가 위 함수로 가지 않도록
 
 		// ───────────── 변환 ─────────────
-		[[nodiscard]] const char* CStr() const noexcept { return data != nullptr ? data : ""; }   // 항상 '\0' 종료, 비어도 ""
-		[[nodiscard]] char* Data() noexcept { return data; }                                      // 할당한 적이 없으면 nullptr
+		[[nodiscard]] const char* CStr() const noexcept { return Buffer(); }   // 항상 '\0' 종료, 비어도 ""
+		[[nodiscard]] char* Data() noexcept { return Buffer(); }
 		[[nodiscard]] operator StringView() const noexcept { return StringView(CStr(), size); }   // 암시적 변환 → StringView 함수에 바로 전달
 
 		// ───────────── 크기 / 용량 ─────────────
 		[[nodiscard]] SizeType Size() const noexcept { return size; }             // 바이트 수 ('\0' 제외)
-		[[nodiscard]] SizeType Capacity() const noexcept { return capacity; }     // '\0' 칸 제외한 용량
+		[[nodiscard]] SizeType Capacity() const noexcept { return capacity; }     // '\0' 칸 제외한 용량. 최소 15
 		[[nodiscard]] bool     IsEmpty() const noexcept { return size == 0; }
 
 		void Reserve(SizeType _newCapacity);
@@ -60,10 +61,10 @@ namespace DreamSTL
 		// ───────────── 접근 ─────────────
 		[[nodiscard]] char& operator[](SizeType _index);          // DS_ASSERT(_index < size)
 		[[nodiscard]] const char& operator[](SizeType _index) const;
-		[[nodiscard]] char* begin() noexcept { return data; }
-		[[nodiscard]] char* end() noexcept { return data + size; }
-		[[nodiscard]] const char* begin() const noexcept { return data; }
-		[[nodiscard]] const char* end() const noexcept { return data + size; }
+		[[nodiscard]] char* begin() noexcept { return Buffer(); }
+		[[nodiscard]] char* end() noexcept { return Buffer() + size; }
+		[[nodiscard]] const char* begin() const noexcept { return Buffer(); }
+		[[nodiscard]] const char* end() const noexcept { return Buffer() + size; }
 
 		// ───────────── 수정 ─────────────
 		BasicString& Append(StringView _view);                    // 핵심 함수
@@ -103,27 +104,40 @@ namespace DreamSTL
 		void ReplaceSlow(SizeType _firstMatch, StringView _from, StringView _to);
 
 		[[nodiscard]] SizeType CalculateGrowth(SizeType _required) const;
-		void Reallocate(SizeType _newCapacity);                   // 내부적으로 _newCapacity + 1 바이트 할당
+		void Reallocate(SizeType _newCapacity);                   // LocalCapacity 이하면 객체 안으로, 아니면 _newCapacity + 1 바이트 할당
 		void SetSize(SizeType _newSize) noexcept;                 // size 변경 + 끝에 '\0' 기록
 		void AdoptBuffer(char* _newData, SizeType _newCapacity) noexcept;   // 옛 버퍼를 해제하고 새 버퍼로 교체
 
+		[[nodiscard]] bool IsLocal() const noexcept { return capacity == LocalCapacity; }   // 글자가 객체 안에 있는지
+		[[nodiscard]] char* Buffer() noexcept { return IsLocal() ? storage.local : storage.heap; }
+		[[nodiscard]] const char* Buffer() const noexcept { return IsLocal() ? storage.local : storage.heap; }
+		void ResetToLocal() noexcept;                             // 해제하지 않고 빈 문자열로 만든다
+
 		[[nodiscard]] char* AllocateBuffer(SizeType _capacity);
-		void DeallocateBuffer(char* _ptr, SizeType _capacity) noexcept;
+		void DeallocateBuffer() noexcept;                         // 힙에 있을 때만 해제
 
 		[[nodiscard]] bool PointsInside(StringView _view) const noexcept;   // _view가 이 문자열의 버퍼를 가리키는지
 
 	private:
 		static constexpr SizeType MaxCapacity = InvalidIndex - 1;
+		static constexpr SizeType LocalCapacity = 15;
 
-		char* data = nullptr;     // nullptr일 때 CStr()은 "" 반환
+		// 객체 안을 가리키는 포인터를 두지 않으므로 통째로 복사해서 옮길 수 있다
+		union Storage
+		{
+			char  local[LocalCapacity + 1];
+			char* heap;
+		};
+
+		Storage  storage = { "" };             // 짧으면 글자, 길면 힙 포인터
 		SizeType size = 0;
-		SizeType capacity = 0;
+		SizeType capacity = LocalCapacity;     // LocalCapacity면 local, 더 크면 heap. 더 작아지는 일은 없다
 		DS_NO_UNIQUE_ADDRESS AllocatorType allocator;
 	};
 
 	using String = BasicString<>;
 
-	static_assert(sizeof(String) == sizeof(char*) + sizeof(String::SizeType) * 2);   // 할당자가 공간을 차지하지 않는지 확인
+	static_assert(sizeof(String) == 16 + sizeof(String::SizeType) * 2);   // 할당자가 공간을 차지하지 않는지 확인
 
 	// 결합: 반환값에서 새 String이 만들어짐. 할당자는 왼쪽 String의 것을 쓴다 (왼쪽이 StringView면 오른쪽)
 	template<typename A> [[nodiscard]] BasicString<A> operator+(const BasicString<A>& _lhs, StringView _rhs);

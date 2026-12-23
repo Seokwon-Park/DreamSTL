@@ -76,7 +76,7 @@ TEST(String, DefaultIsEmpty)
 {
 	String s;
 	CHECK(Is(s, ""));
-	CHECK(s.Capacity() == 0);
+	CHECK(s.Capacity() == 15);   // 객체 안의 공간
 	CHECK(s.CStr() != nullptr);
 	CHECK(s.begin() == s.end());
 	CHECK(s == "");
@@ -102,15 +102,16 @@ TEST(String, CopyAndMove)
 	CHECK(Is(a, "hello"));
 	CHECK(Is(b, "jello"));
 
+	a = "a long string on the heap";
 	const char* buffer = a.CStr();
 	String c(std::move(a));
-	CHECK(c.CStr() == buffer);
+	CHECK(c.CStr() == buffer);   // 힙에 있으면 버퍼를 그대로 넘겨받는다
 	CHECK(Is(a, ""));
 	a.Append("again");   // 이동된 뒤에도 다시 쓸 수 있다
 	CHECK(Is(a, "again"));
 
 	b = c;
-	CHECK(Is(b, "hello"));
+	CHECK(Is(b, "a long string on the heap"));
 	b = std::move(c);
 	CHECK(b.CStr() == buffer);
 	CHECK(Is(c, ""));
@@ -179,14 +180,19 @@ TEST(String, Capacity)
 
 	s.Resize(2);
 	s.Shrink();
-	CHECK(s.Capacity() == 2);
+	CHECK(s.Capacity() == 15);   // 짧아졌으므로 객체 안으로 돌아온다
 	CHECK(Is(s, "aa"));
 
+	s.Resize(20, 'd');
+	s.Shrink();
+	CHECK(s.Capacity() == 20);
+	CHECK(Is(s, "aa" + std::string(18, 'd')));
+
 	s.Clear();
-	CHECK(s.Capacity() == 2);
+	CHECK(s.Capacity() == 20);
 	CHECK(Is(s, ""));
 	s.Shrink();
-	CHECK(s.Capacity() == 0);
+	CHECK(s.Capacity() == 15);
 	CHECK(Is(s, ""));
 	s.Resize(0);
 	CHECK(Is(s, ""));
@@ -244,28 +250,31 @@ TEST(String, Insert)
 	CHECK(Is(s, "__a a long text that needs a new buffer bcdef"));
 }
 
-// 삽입 위치와 자기 일부의 모든 조합을 std::string과 비교한다
+// 삽입 위치와 자기 일부의 모든 조합을 std::string과 비교한다.
+// 7자: 객체 안 → 객체 안, 12자: 객체 안 → 힙, 17자: 힙 → 힙. 100을 예약하면 힙에서 제자리로 옮긴다
 TEST(String, InsertSelf)
 {
-	const std::string source = "abcdefg";
-	const unsigned int length = 7;
 	bool same = true;
 
-	for (unsigned int reserve : { 7u, 100u })   // 재할당 경로, 제자리 경로
+	for (const std::string source : { "abcdefg", "abcdefghijkl", "abcdefghijklmnopq" })
 	{
-		for (unsigned int index = 0; index <= length; ++index)
+		const unsigned int length = static_cast<unsigned int>(source.size());
+		for (unsigned int reserve : { length, 100u })
 		{
-			for (unsigned int start = 0; start <= length; ++start)
+			for (unsigned int index = 0; index <= length; ++index)
 			{
-				for (unsigned int count = 0; count <= length - start; ++count)
+				for (unsigned int start = 0; start <= length; ++start)
 				{
-					String s("abcdefg");
-					s.Reserve(reserve);
-					s.Insert(index, s.Substring(start, count));
+					for (unsigned int count = 0; count <= length - start; ++count)
+					{
+						String s(source.c_str());
+						s.Reserve(reserve);
+						s.Insert(index, s.Substring(start, count));
 
-					std::string expected = source;
-					expected.insert(index, source.substr(start, count));
-					same = same && Is(s, expected);
+						std::string expected = source;
+						expected.insert(index, source.substr(start, count));
+						same = same && Is(s, expected);
+					}
 				}
 			}
 		}
@@ -432,6 +441,7 @@ TEST(String, StatefulAllocator)
 		b.Insert(0, b);
 		b.Replace("third", "3");
 		b.Shrink();
+		CHECK(b.Capacity() > 15);           // 아래에서 힙 버퍼가 이동되도록
 		TaggedString moved(std::move(b));
 		CHECK(moved.GetAllocator().id == 3);
 	}
@@ -444,18 +454,129 @@ TEST(String, AllocationCount)
 	TaggedAllocator::Reset();
 	{
 		TaggedString empty;
-		TaggedString alsoEmpty("");
-		TaggedString copied(empty);
-		CHECK(TaggedAllocator::allocations == 0);   // 비어 있으면 할당하지 않는다
-
-		TaggedString a("hello");
+		TaggedString fits("123456789012345");       // 15자까지는 할당하지 않는다
+		TaggedString copied(fits);
+		TaggedString moved(std::move(copied));
+		moved.Replace("5", "");
+		moved.Replace("1", "11");
+		moved.Insert(0, "x");
+		CHECK(Is(moved, "x112346789011234"));       // 16자가 되어 힙으로 나간다
 		CHECK(TaggedAllocator::allocations == 1);
+
+		TaggedString a("1234567890123456");
+		CHECK(TaggedAllocator::allocations == 2);
 		TaggedString joined = a + " world";
-		CHECK(TaggedAllocator::allocations == 2);   // 결합은 한 번에 할당
+		CHECK(TaggedAllocator::allocations == 3);   // 결합은 한 번에 할당
 		joined.Replace("o", "00");
-		CHECK(TaggedAllocator::allocations == 3);
-		CHECK(Is(joined, "hell00 w00rld"));
+		CHECK(TaggedAllocator::allocations == 4);
+		CHECK(Is(joined, "1234567890123456 w00rld"));
 	}
+	CHECK(TaggedAllocator::errors == 0);
+	CHECK(TaggedAllocator::liveBlocks == 0);
+}
+
+// ---------------------------------------------------------------- 짧은 문자열 (SSO)
+
+// 복사와 이동의 출발지와 목적지가 객체 안인지 힙인지의 모든 조합
+TEST(String, LocalAndHeapCopyMove)
+{
+	TaggedAllocator::Reset();
+	bool same = true;
+
+	for (unsigned int from = 0; from <= 34; ++from)
+	{
+		const std::string source(from, 's');
+		const std::string changed = source + "!";
+
+		TaggedString original(source.c_str());
+		same = same && original.Capacity() == (from < 15 ? 15 : from);
+
+		TaggedString copy(original);
+		copy.Append('!');                       // 한쪽을 고쳐도 다른 쪽은 그대로여야 한다
+		same = same && Is(original, source) && Is(copy, changed);
+
+		TaggedString moved(std::move(copy));
+		copy.Append("reused");
+		same = same && Is(moved, changed) && Is(copy, "reused");
+
+		for (unsigned int to = 0; to <= 34; ++to)
+		{
+			const std::string old(to, 'd');
+
+			TaggedString copyTarget(old.c_str());
+			copyTarget = original;
+			copyTarget.Append('!');
+			same = same && Is(copyTarget, changed) && Is(original, source);
+
+			TaggedString viewTarget(old.c_str());
+			viewTarget = StringView(original);
+			same = same && Is(viewTarget, source);
+
+			TaggedString moveSource(original);
+			TaggedString moveTarget(old.c_str());
+			moveTarget = std::move(moveSource);
+			moveSource.Append("reused");
+			same = same && Is(moveTarget, source) && Is(moveSource, "reused");
+		}
+	}
+	CHECK(same);
+	CHECK(TaggedAllocator::errors == 0);
+	CHECK(TaggedAllocator::liveBlocks == 0);
+}
+
+// 길이가 15와 16 사이를 오갈 때 std::string과 결과가 같은지
+TEST(String, LocalAndHeapModify)
+{
+	TaggedAllocator::Reset();
+	bool same = true;
+
+	for (unsigned int length = 0; length <= 34; ++length)
+	{
+		std::string source;
+		for (unsigned int i = 0; i < length; ++i)
+			source += static_cast<char>('a' + i % 5);
+
+		for (unsigned int count = 0; count <= 20; ++count)
+		{
+			const std::string added(count, 'x');
+			const TaggedString original(source.c_str());
+
+			TaggedString appended(original);
+			appended.Append(added.c_str());
+			same = same && Is(appended, source + added);
+
+			TaggedString inserted(original);
+			inserted.Insert(length / 2, added.c_str());
+			std::string expected = source;
+			expected.insert(length / 2, added);
+			same = same && Is(inserted, expected);
+
+			TaggedString resized(original);
+			resized.Resize(count, 'r');
+			expected = source;
+			expected.resize(count, 'r');
+			same = same && Is(resized, expected);
+			resized.Shrink();                   // 힙에 있던 짧은 문자열은 객체 안으로 돌아온다
+			same = same && Is(resized, expected) && resized.Capacity() == (count < 15 ? 15 : count);
+
+			TaggedString replaced(original);
+			replaced.Replace("b", added.c_str());
+			expected.clear();
+			for (char ch : source)
+			{
+				if (ch == 'b')
+					expected += added;
+				else
+					expected += ch;
+			}
+			same = same && Is(replaced, expected);
+
+			TaggedString doubled(original);
+			doubled.Append(doubled);
+			same = same && Is(doubled, source + source);
+		}
+	}
+	CHECK(same);
 	CHECK(TaggedAllocator::errors == 0);
 	CHECK(TaggedAllocator::liveBlocks == 0);
 }
