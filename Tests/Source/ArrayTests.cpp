@@ -88,7 +88,8 @@ TEST(Array, CopyAssign)
 	b = a;
 	CHECK(b == a);
 
-	b = b;                            // 자기 대입
+	const Array<LifetimeCounter>& self = b;
+	b = self;                         // 자기 대입
 	CHECK(b == a);
 }
 
