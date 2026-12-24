@@ -51,7 +51,7 @@ namespace DreamSTL
 
 	template<typename Allocator>
 	inline BasicString<Allocator>::BasicString(BasicString&& _other) noexcept
-		: storage(_other.storage), size(_other.size), capacity(_other.capacity), allocator(std::move(_other.allocator))
+		: storage(_other.storage), size(_other.size), capacity(_other.capacity), allocator(DreamSTL::Move(_other.allocator))
 	{
 		_other.ResetToLocal();
 	}
@@ -76,7 +76,7 @@ namespace DreamSTL
 			{
 				// Array처럼 할당자까지 복사한다. 옛 버퍼는 이동 대입이 옛 할당자로 해제한다
 				BasicString temp(_other);
-				*this = std::move(temp);
+				*this = DreamSTL::Move(temp);
 			}
 		}
 		return *this;
@@ -92,7 +92,7 @@ namespace DreamSTL
 			storage = _other.storage;
 			size = _other.size;
 			capacity = _other.capacity;
-			allocator = std::move(_other.allocator);
+			allocator = DreamSTL::Move(_other.allocator);
 
 			_other.ResetToLocal();
 		}
@@ -633,26 +633,26 @@ namespace DreamSTL
 	template<typename A>
 	inline BasicString<A> operator+(BasicString<A>&& _lhs, StringView _rhs)
 	{
-		return std::move(_lhs.Append(_rhs));
+		return DreamSTL::Move(_lhs.Append(_rhs));
 	}
 
 	template<typename A>
 	inline BasicString<A> operator+(BasicString<A>&& _lhs, const BasicString<A>& _rhs)
 	{
-		return std::move(_lhs.Append(_rhs));
+		return DreamSTL::Move(_lhs.Append(_rhs));
 	}
 
 	template<typename A>
 	inline BasicString<A> operator+(StringView _lhs, BasicString<A>&& _rhs)
 	{
 		_rhs.Insert(0, _lhs);
-		return std::move(_rhs);
+		return DreamSTL::Move(_rhs);
 	}
 
 	template<typename A>
 	inline BasicString<A> operator+(BasicString<A>&& _lhs, BasicString<A>&& _rhs)
 	{
-		return std::move(_lhs.Append(_rhs));
+		return DreamSTL::Move(_lhs.Append(_rhs));
 	}
 
 	template<typename A>

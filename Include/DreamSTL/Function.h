@@ -2,9 +2,9 @@
 #include <cstddef>
 #include <functional>    // std::invoke
 #include <type_traits>
-#include <utility>
 
 #include "Core.h"
+#include "Utility.h"
 
 namespace DreamSTL
 {

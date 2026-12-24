@@ -15,7 +15,7 @@ namespace DreamSTL
 		{
 			DS_ASSERT(IsValid());
 
-			return operations->invoke(storage, std::forward<Args>(_args)...);
+			return operations->invoke(storage, DreamSTL::Forward<Args>(_args)...);
 		}
 
 		template<typename R, typename... Args>
@@ -39,9 +39,9 @@ namespace DreamSTL
 				return;
 
 			if constexpr (FitsInline<Target>)
-				::new (static_cast<void*>(storage)) Target(std::forward<F>(_function));
+				::new (static_cast<void*>(storage)) Target(DreamSTL::Forward<F>(_function));
 			else
-				::new (static_cast<void*>(storage)) Target*(new Target(std::forward<F>(_function)));
+				::new (static_cast<void*>(storage)) Target*(new Target(DreamSTL::Forward<F>(_function)));
 
 			operations = &OperationsFor<Target, IsCopyable>;
 		}
@@ -89,9 +89,9 @@ namespace DreamSTL
 			decltype(Operations::invoke) invoke = [](void* _storage, Args&&... _args) -> R
 			{
 				if constexpr (std::is_void_v<R>)
-					static_cast<void>(std::invoke(*GetTarget<Target>(_storage), std::forward<Args>(_args)...));
+					static_cast<void>(std::invoke(*GetTarget<Target>(_storage), DreamSTL::Forward<Args>(_args)...));
 				else
-					return std::invoke(*GetTarget<Target>(_storage), std::forward<Args>(_args)...);
+					return std::invoke(*GetTarget<Target>(_storage), DreamSTL::Forward<Args>(_args)...);
 			};
 
 			// 힙에 있으면 주소만 옮기면 되므로 바이트 복사로 충분하다
@@ -101,7 +101,7 @@ namespace DreamSTL
 				move = [](void* _dest, void* _source) noexcept
 				{
 					Target* const source = GetTarget<Target>(_source);
-					::new (_dest) Target(std::move(*source));
+					::new (_dest) Target(DreamSTL::Move(*source));
 					source->~Target();
 				};
 			}
@@ -158,7 +158,7 @@ namespace DreamSTL
 		static_assert(std::is_copy_constructible_v<Target>,
 			"Function에는 복사할 수 있는 것만 담을 수 있다. UniquePtr을 담은 람다 등은 UniqueFunction을 사용할 것");
 
-		Base::template Construct<Target, true>(std::forward<F>(_function));
+		Base::template Construct<Target, true>(DreamSTL::Forward<F>(_function));
 	}
 
 	template<typename Signature>
@@ -179,7 +179,7 @@ namespace DreamSTL
 	{
 		// 먼저 복사하므로 복사하다 예외가 나도 원래 것이 남는다
 		Function temp(_other);
-		return *this = std::move(temp);
+		return *this = DreamSTL::Move(temp);
 	}
 
 	template<typename Signature>
@@ -188,7 +188,7 @@ namespace DreamSTL
 		if (this != &_other)
 		{
 			// _other가 지금 담긴 것 안에 있을 수 있으므로 지우기 전에 꺼낸다
-			Function temp(std::move(_other));
+			Function temp(DreamSTL::Move(_other));
 			Base::Reset();
 			Base::MoveFrom(temp);
 		}
@@ -198,9 +198,9 @@ namespace DreamSTL
 	template<typename Signature>
 	inline void Function<Signature>::Swap(Function& _other) noexcept
 	{
-		Function temp(std::move(_other));
-		_other = std::move(*this);
-		*this = std::move(temp);
+		Function temp(DreamSTL::Move(_other));
+		_other = DreamSTL::Move(*this);
+		*this = DreamSTL::Move(temp);
 	}
 
 	// ---------------------------------------------------------------- UniqueFunction
@@ -212,7 +212,7 @@ namespace DreamSTL
 			&& Detail::IsCallableAs<F, Signature>)
 	inline UniqueFunction<Signature>::UniqueFunction(F&& _function)
 	{
-		Base::template Construct<std::decay_t<F>, false>(std::forward<F>(_function));
+		Base::template Construct<std::decay_t<F>, false>(DreamSTL::Forward<F>(_function));
 	}
 
 	template<typename Signature>
@@ -238,7 +238,7 @@ namespace DreamSTL
 	{
 		if (this != &_other)
 		{
-			UniqueFunction temp(std::move(_other));
+			UniqueFunction temp(DreamSTL::Move(_other));
 			Base::Reset();
 			Base::MoveFrom(temp);
 		}
@@ -248,8 +248,8 @@ namespace DreamSTL
 	template<typename Signature>
 	inline void UniqueFunction<Signature>::Swap(UniqueFunction& _other) noexcept
 	{
-		UniqueFunction temp(std::move(_other));
-		_other = std::move(*this);
-		*this = std::move(temp);
+		UniqueFunction temp(DreamSTL::Move(_other));
+		_other = DreamSTL::Move(*this);
+		*this = DreamSTL::Move(temp);
 	}
 }

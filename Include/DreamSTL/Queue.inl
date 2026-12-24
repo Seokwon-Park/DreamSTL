@@ -30,7 +30,7 @@ namespace DreamSTL
 		, head(std::exchange(_other.head, 0))
 		, size(std::exchange(_other.size, 0))
 		, capacity(std::exchange(_other.capacity, 0))
-		, allocator(std::move(_other.allocator))
+		, allocator(DreamSTL::Move(_other.allocator))
 	{
 	}
 
@@ -58,7 +58,7 @@ namespace DreamSTL
 		if (this != &_other)
 		{
 			// 원래 있던 원소는 temp와 함께 사라진다
-			Queue temp(std::move(_other));
+			Queue temp(DreamSTL::Move(_other));
 			Swap(temp);
 		}
 		return *this;
@@ -131,16 +131,16 @@ namespace DreamSTL
 	template<typename T, typename Allocator>
 	inline T& Queue<T, Allocator>::Enqueue(T&& _value)
 	{
-		return Emplace(std::move(_value));
+		return Emplace(DreamSTL::Move(_value));
 	}
 
 	template<typename T, typename Allocator>
 	template<typename... Args>
 	inline T& Queue<T, Allocator>::Emplace(Args&&... _args)
 	{
-		if (size == capacity) return EmplaceSlow(std::forward<Args>(_args)...);
+		if (size == capacity) return EmplaceSlow(DreamSTL::Forward<Args>(_args)...);
 
-		T* element = new (&data[GetSlot(size)]) T(std::forward<Args>(_args)...);
+		T* element = new (&data[GetSlot(size)]) T(DreamSTL::Forward<Args>(_args)...);
 		++size;
 		return *element;
 	}
@@ -154,7 +154,7 @@ namespace DreamSTL
 		T* newData = AllocateBuffer(newCapacity);
 
 		// _args가 이 큐의 원소를 가리킬 수 있으므로(q.Enqueue(q.First())), 옛 원소를 옮기기 전에 새 원소부터 만든다
-		T* element = new (&newData[size]) T(std::forward<Args>(_args)...);
+		T* element = new (&newData[size]) T(DreamSTL::Forward<Args>(_args)...);
 
 		MoveElementsTo(newData);
 		DeallocateBuffer(data, capacity);
@@ -174,7 +174,7 @@ namespace DreamSTL
 		DS_ASSERT(!IsEmpty());
 
 		T& front = data[head];
-		T value(std::move(front));
+		T value(DreamSTL::Move(front));
 		front.~T();
 
 		head = GetSlot(1);
@@ -214,7 +214,7 @@ namespace DreamSTL
 			for (SizeType i = 0; i < size; ++i)
 			{
 				T& element = data[GetSlot(i)];
-				new (&_newData[i]) T(std::move(element));
+				new (&_newData[i]) T(DreamSTL::Move(element));
 				element.~T();
 			}
 		}

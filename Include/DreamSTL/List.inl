@@ -38,7 +38,7 @@ namespace DreamSTL
 
 	template<typename T, typename Allocator>
 	inline List<T, Allocator>::List(List&& _other) noexcept
-		: allocator(std::move(_other.allocator))
+		: allocator(DreamSTL::Move(_other.allocator))
 	{
 		StealNodes(_other);
 	}
@@ -66,7 +66,7 @@ namespace DreamSTL
 		if (this != &_other)
 		{
 			Clear();   // 기존 노드는 기존 할당자로 해제해야 하므로 할당자를 바꾸기 전에 비운다
-			allocator = std::move(_other.allocator);
+			allocator = DreamSTL::Move(_other.allocator);
 			StealNodes(_other);
 		}
 		return *this;
@@ -175,14 +175,14 @@ namespace DreamSTL
 	template<typename T, typename Allocator>
 	inline T& List<T, Allocator>::Add(T&& _value)
 	{
-		return *EmplaceAt(end(), std::move(_value));
+		return *EmplaceAt(end(), DreamSTL::Move(_value));
 	}
 
 	template<typename T, typename Allocator>
 	template<typename... Args>
 	inline T& List<T, Allocator>::Emplace(Args&&... _args)
 	{
-		return *EmplaceAt(end(), std::forward<Args>(_args)...);
+		return *EmplaceAt(end(), DreamSTL::Forward<Args>(_args)...);
 	}
 
 	template<typename T, typename Allocator>
@@ -194,14 +194,14 @@ namespace DreamSTL
 	template<typename T, typename Allocator>
 	inline T& List<T, Allocator>::AddFirst(T&& _value)
 	{
-		return *EmplaceAt(begin(), std::move(_value));
+		return *EmplaceAt(begin(), DreamSTL::Move(_value));
 	}
 
 	template<typename T, typename Allocator>
 	template<typename... Args>
 	inline T& List<T, Allocator>::EmplaceFirst(Args&&... _args)
 	{
-		return *EmplaceAt(begin(), std::forward<Args>(_args)...);
+		return *EmplaceAt(begin(), DreamSTL::Forward<Args>(_args)...);
 	}
 
 	template<typename T, typename Allocator>
@@ -213,7 +213,7 @@ namespace DreamSTL
 	template<typename T, typename Allocator>
 	inline List<T, Allocator>::Iterator List<T, Allocator>::Insert(ConstIterator _pos, T&& _value)
 	{
-		return EmplaceAt(_pos, std::move(_value));
+		return EmplaceAt(_pos, DreamSTL::Move(_value));
 	}
 
 	// 모든 추가 함수가 거치는 곳. _pos가 end()면 센티넬 앞, 즉 맨 뒤에 들어간다
@@ -221,7 +221,7 @@ namespace DreamSTL
 	template<typename... Args>
 	inline List<T, Allocator>::Iterator List<T, Allocator>::EmplaceAt(ConstIterator _pos, Args&&... _args)
 	{
-		NodeType* node = CreateNode(std::forward<Args>(_args)...);
+		NodeType* node = CreateNode(DreamSTL::Forward<Args>(_args)...);
 		LinkBefore(_pos.GetNode(), node);
 		++size;
 		return Iterator(node);
@@ -396,12 +396,12 @@ namespace DreamSTL
 		if (this == &_other)
 			return;
 
-		List temp(std::move(_other));
+		List temp(DreamSTL::Move(_other));
 		_other.StealNodes(*this);
 		StealNodes(temp);
 
-		_other.allocator = std::move(allocator);
-		allocator = std::move(temp.allocator);
+		_other.allocator = DreamSTL::Move(allocator);
+		allocator = DreamSTL::Move(temp.allocator);
 	}
 
 	// ---------------------------------------------------------------- 내부 헬퍼
@@ -411,7 +411,7 @@ namespace DreamSTL
 	inline List<T, Allocator>::NodeType* List<T, Allocator>::CreateNode(Args&&... _args)
 	{
 		void* raw = allocator.Allocate(sizeof(NodeType), alignof(NodeType));
-		return new (raw) NodeType(std::forward<Args>(_args)...);
+		return new (raw) NodeType(DreamSTL::Forward<Args>(_args)...);
 	}
 
 	template<typename T, typename Allocator>

@@ -75,7 +75,7 @@ namespace DreamSTL
 
 	template<typename T, typename Allocator>
 	inline Array<T, Allocator>::Array(Array&& _other) noexcept
-		:data(_other.data), size(_other.size), capacity(_other.capacity), allocator(std::move(_other.allocator))
+		:data(_other.data), size(_other.size), capacity(_other.capacity), allocator(DreamSTL::Move(_other.allocator))
 	{
 		_other.data = nullptr;
 		_other.size = 0;
@@ -112,7 +112,7 @@ namespace DreamSTL
 			data = _other.data;
 			size = _other.size;
 			capacity = _other.capacity;
-			allocator = std::move(_other.allocator);
+			allocator = DreamSTL::Move(_other.allocator);
 
 			_other.data = nullptr;
 			_other.size = 0;
@@ -262,7 +262,7 @@ namespace DreamSTL
 	template<typename T, typename Allocator>
 	inline T& Array<T, Allocator>::Add(T&& _value)
 	{
-		return Emplace(std::move(_value));
+		return Emplace(DreamSTL::Move(_value));
 	}
 
 	template<typename T, typename Allocator>
@@ -271,14 +271,14 @@ namespace DreamSTL
 	{
 		if (size < capacity)
 		{
-			new (&data[size]) T(std::forward<Args>(_args)...);
+			new (&data[size]) T(DreamSTL::Forward<Args>(_args)...);
 			T& ret = data[size];
 			size++;
 			return ret;
 		}
 		else
 		{
-			return EmplaceSlow(std::forward<Args>(_args)...);
+			return EmplaceSlow(DreamSTL::Forward<Args>(_args)...);
 		}
 	}
 
@@ -292,7 +292,7 @@ namespace DreamSTL
 			return Emplace(_value);
 
 		T temp(_value);
-		return Insert(_index, std::move(temp));
+		return Insert(_index, DreamSTL::Move(temp));
 	}
 
 	template<typename T, typename Allocator>
@@ -300,9 +300,9 @@ namespace DreamSTL
 	{
 		DS_ASSERT(_index <= size);
 		if (_index == size)
-			return Emplace(std::move(_value));
+			return Emplace(DreamSTL::Move(_value));
 
-		T moved(std::move(_value));
+		T moved(DreamSTL::Move(_value));
 
 		if (size >= capacity)
 		{
@@ -315,12 +315,12 @@ namespace DreamSTL
 		}
 		else
 		{
-			new (&data[size]) T(std::move(data[size - 1]));
+			new (&data[size]) T(DreamSTL::Move(data[size - 1]));
 
 			MoveBackward(data + _index, data + size - 1, data + size);
 		}
 
-		data[_index] = std::move(moved);
+		data[_index] = DreamSTL::Move(moved);
 		++size;
 		return data[_index];
 	}
@@ -351,7 +351,7 @@ namespace DreamSTL
 		DS_ASSERT(_index < size);
 		if (_index != size - 1)
 		{
-			data[_index] = std::move(data[size - 1]);
+			data[_index] = DreamSTL::Move(data[size - 1]);
 		}
 		Pop();
 	}
@@ -383,7 +383,7 @@ namespace DreamSTL
 		SizeType newCapacity = CalculateGrowth(size + 1);
 		T* newData = AllocateBuffer(newCapacity);
 
-		new (&newData[size]) T(std::forward<Args>(_args)...);
+		new (&newData[size]) T(DreamSTL::Forward<Args>(_args)...);
 
 		if (size > 0)
 		{
@@ -395,7 +395,7 @@ namespace DreamSTL
 			{
 				for (SizeType i = 0; i < size; ++i)
 				{
-					new (&newData[i]) T(std::move(data[i]));
+					new (&newData[i]) T(DreamSTL::Move(data[i]));
 					data[i].~T();
 				}
 			}
@@ -472,7 +472,7 @@ namespace DreamSTL
 			{
 				for (SizeType i = 0; i < size; ++i)
 				{
-					new (&newData[i]) T(std::move(data[i]));
+					new (&newData[i]) T(DreamSTL::Move(data[i]));
 					data[i].~T();
 				}
 			}

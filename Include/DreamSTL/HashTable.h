@@ -8,6 +8,7 @@
 #include "Array.h"
 #include "Core.h"
 #include "DefaultAllocator.h"
+#include "Utility.h"
 
 namespace DreamSTL
 {

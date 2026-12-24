@@ -88,7 +88,7 @@ namespace DreamSTL
 		// _args가 이 표 안의 원소를 가리킬 수 있다. Array::Emplace는 새 원소를 먼저 만들고 옛 원소를 옮기므로 안전하다
 		// 이 줄 뒤로는 _key가 가리키던 곳이 해제됐을 수 있어 _key를 쓰면 안 된다
 		const SizeType index = entries.Size();
-		entries.Emplace(std::forward<Args>(_args)...);
+		entries.Emplace(DreamSTL::Forward<Args>(_args)...);
 		if constexpr (StoresHash) hashes.Add(hashValue);
 
 		if (entries.Size() > MaxSizeFor(BucketCount()))
@@ -361,7 +361,7 @@ namespace DreamSTL
 		{
 			Entry* data = entries.Data();
 			data[index].~Entry();
-			new (&data[index]) Entry(std::move(data[last]));
+			new (&data[index]) Entry(DreamSTL::Move(data[last]));
 		}
 		entries.Pop();
 		if constexpr (StoresHash) hashes.RemoveAtSwap(index);

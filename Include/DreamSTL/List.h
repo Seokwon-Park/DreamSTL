@@ -8,6 +8,7 @@
 #include "DefaultAllocator.h"
 #include "ListIterator.h"
 #include "ReverseIterator.h"
+#include "Utility.h"
 
 namespace DreamSTL
 {

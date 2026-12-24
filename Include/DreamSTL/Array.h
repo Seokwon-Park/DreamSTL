@@ -11,6 +11,7 @@
 #include "Core.h"
 #include "DefaultAllocator.h"
 #include "ReverseIterator.h"
+#include "Utility.h"
 
 namespace DreamSTL
 {

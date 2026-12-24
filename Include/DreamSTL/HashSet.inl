@@ -29,7 +29,7 @@ namespace DreamSTL
 	inline typename HashSet<Key, Hash, KeyEqual, Allocator>::AddResult HashSet<Key, Hash, KeyEqual, Allocator>::Add(Key&& _key)
 	{
 		// 앞의 _key는 찾는 데만 쓰고, 정말 넣을 때만 뒤의 _key가 이동된다
-		const auto [index, isAdded] = table.Emplace(_key, std::move(_key));
+		const auto [index, isAdded] = table.Emplace(_key, DreamSTL::Move(_key));
 		return { Iterator(table.Data() + index), isAdded };
 	}
 
@@ -37,7 +37,7 @@ namespace DreamSTL
 	template<typename... Args>
 	inline typename HashSet<Key, Hash, KeyEqual, Allocator>::AddResult HashSet<Key, Hash, KeyEqual, Allocator>::Emplace(Args&&... _args)
 	{
-		return Add(Key(std::forward<Args>(_args)...));
+		return Add(Key(DreamSTL::Forward<Args>(_args)...));
 	}
 
 	// ---------------------------------------------------------------- 제거

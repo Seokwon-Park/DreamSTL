@@ -8,6 +8,7 @@
 #include <utility>
 
 #include "Core.h"
+#include "Utility.h"
 
 // SSE2는 모든 x64 CPU에 있으므로 실행 중에 지원 여부를 확인할 필요가 없다.
 #if defined(_M_X64) || defined(__x86_64__)
@@ -175,7 +176,7 @@ namespace DreamSTL
 			{
 				--_last;
 				--_destLast;
-				*_destLast = std::move(*_last);
+				*_destLast = DreamSTL::Move(*_last);
 			}
 			return _destLast;
 		}
@@ -200,7 +201,7 @@ namespace DreamSTL
 		{
 			while (_first != _last)
 			{
-				*_destFirst = std::move(*_first);
+				*_destFirst = DreamSTL::Move(*_first);
 				++_first;
 				++_destFirst;
 			}
@@ -269,15 +270,15 @@ namespace DreamSTL
 				if (!_compare(*cur, *(cur - 1)))
 					continue;   // 이미 제자리
 
-				T value(std::move(*cur));
+				T value(DreamSTL::Move(*cur));
 				T* hole = cur;
 				do
 				{
-					*hole = std::move(*(hole - 1));
+					*hole = DreamSTL::Move(*(hole - 1));
 					--hole;
 				} while (hole != _first && _compare(value, *(hole - 1)));
 
-				*hole = std::move(value);
+				*hole = DreamSTL::Move(value);
 			}
 		}
 
@@ -285,7 +286,7 @@ namespace DreamSTL
 		template<typename T, typename Compare>
 		void SiftDown(T* _first, std::ptrdiff_t _root, std::ptrdiff_t _count, Compare& _compare)
 		{
-			T value(std::move(_first[_root]));
+			T value(DreamSTL::Move(_first[_root]));
 			for (;;)
 			{
 				std::ptrdiff_t child = _root * 2 + 1;
@@ -296,10 +297,10 @@ namespace DreamSTL
 				if (!_compare(value, _first[child]))
 					break;
 
-				_first[_root] = std::move(_first[child]);
+				_first[_root] = DreamSTL::Move(_first[child]);
 				_root = child;
 			}
-			_first[_root] = std::move(value);
+			_first[_root] = DreamSTL::Move(value);
 		}
 
 		// 힙 정렬: 퀵소트보다 느리지만 어떤 입력이든 O(n log n)이 보장된다.

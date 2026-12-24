@@ -3,12 +3,12 @@
 #include <cstddef>
 #include <functional>    // std::hash
 #include <type_traits>
-#include <utility>
 
 #include "Core.h"
 #include "DefaultAllocator.h"
 #include "ReverseIterator.h"
 #include "StringView.h"
+#include "Utility.h"
 
 namespace DreamSTL
 {

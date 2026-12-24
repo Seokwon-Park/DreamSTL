@@ -3,6 +3,8 @@
 #include <type_traits>
 #include <utility>
 
+#include "Utility.h"
+
 namespace DreamSTL
 {
 	// *it의 타입. 보통 T& 또는 const T&
@@ -63,7 +65,7 @@ namespace DreamSTL
 		(std::is_pointer_v<Iterator> ||
 		requires(const Iterator& _it)
 		{
-			requires std::is_same_v<decltype(_it.Get()), std::remove_reference_t<IteratorReference<Iterator>>*>;
+			requires std::is_same_v<decltype(_it.Get()), RemoveReference<IteratorReference<Iterator>>*>;
 		});
 
 	// 범위의 시작과 끝. int raw[3] 같은 C 배열에도 쓸 수 있다

@@ -9,6 +9,7 @@
 #include "Core.h"
 #include "DefaultAllocator.h"
 #include "HashTable.h"
+#include "Utility.h"
 
 namespace DreamSTL
 {

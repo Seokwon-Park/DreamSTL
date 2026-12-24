@@ -39,13 +39,13 @@ namespace DreamSTL
 
 	template<typename T, typename Deleter>
 	inline UniquePtr<T, Deleter>::UniquePtr(Pointer _ptr, Deleter _deleter) noexcept
-		: ptr(_ptr), deleter(std::move(_deleter))
+		: ptr(_ptr), deleter(DreamSTL::Move(_deleter))
 	{
 	}
 
 	template<typename T, typename Deleter>
 	inline UniquePtr<T, Deleter>::UniquePtr(UniquePtr&& _other) noexcept
-		: ptr(_other.Release()), deleter(std::move(_other.deleter))
+		: ptr(_other.Release()), deleter(DreamSTL::Move(_other.deleter))
 	{
 	}
 
@@ -53,7 +53,7 @@ namespace DreamSTL
 	template<typename U, typename E>
 		requires (std::is_convertible_v<U*, T*> && std::is_convertible_v<E, Deleter>)
 	inline UniquePtr<T, Deleter>::UniquePtr(UniquePtr<U, E>&& _other) noexcept
-		: ptr(_other.Release()), deleter(std::move(_other.GetDeleter()))
+		: ptr(_other.Release()), deleter(DreamSTL::Move(_other.GetDeleter()))
 	{
 	}
 
@@ -69,7 +69,7 @@ namespace DreamSTL
 		// _other를 먼저 비우므로 자기 자신을 대입해도 안전하다.
 		// 기존 객체는 기존 삭제자로 지워야 하므로 삭제자는 나중에 바꾼다.
 		Reset(_other.Release());
-		deleter = std::move(_other.deleter);
+		deleter = DreamSTL::Move(_other.deleter);
 		return *this;
 	}
 
@@ -86,7 +86,7 @@ namespace DreamSTL
 	inline UniquePtr<T, Deleter>& UniquePtr<T, Deleter>::operator=(UniquePtr<U, E>&& _other) noexcept
 	{
 		Reset(_other.Release());
-		deleter = std::move(_other.GetDeleter());
+		deleter = DreamSTL::Move(_other.GetDeleter());
 		return *this;
 	}
 
@@ -142,7 +142,7 @@ namespace DreamSTL
 	template<typename T, typename... Args>
 	inline UniquePtr<T> MakeUnique(Args&&... _args)
 	{
-		return UniquePtr<T>(new T(std::forward<Args>(_args)...));
+		return UniquePtr<T>(new T(DreamSTL::Forward<Args>(_args)...));
 	}
 
 	template<typename T1, typename D1, typename T2, typename D2>

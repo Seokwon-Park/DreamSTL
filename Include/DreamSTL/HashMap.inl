@@ -15,7 +15,7 @@ namespace DreamSTL
 	template<typename Key, typename Value>
 	template<typename KeyArg, typename... Args>
 	inline HashMapEntry<Key, Value>::HashMapEntry(HashEntryInPlace, KeyArg&& _key, Args&&... _args)
-		: key(std::forward<KeyArg>(_key)), value(std::forward<Args>(_args)...)
+		: key(DreamSTL::Forward<KeyArg>(_key)), value(DreamSTL::Forward<Args>(_args)...)
 	{
 	}
 
@@ -67,7 +67,7 @@ namespace DreamSTL
 	template<typename Key, typename Value, typename Hash, typename KeyEqual, typename Allocator>
 	inline Value& HashMap<Key, Value, Hash, KeyEqual, Allocator>::operator[](Key&& _key)
 	{
-		return EmplaceInternal(std::move(_key)).iterator->GetValue();
+		return EmplaceInternal(DreamSTL::Move(_key)).iterator->GetValue();
 	}
 
 	// ---------------------------------------------------------------- 추가
@@ -81,19 +81,19 @@ namespace DreamSTL
 	template<typename Key, typename Value, typename Hash, typename KeyEqual, typename Allocator>
 	inline typename HashMap<Key, Value, Hash, KeyEqual, Allocator>::AddResult HashMap<Key, Value, Hash, KeyEqual, Allocator>::Add(const Key& _key, Value&& _value)
 	{
-		return EmplaceInternal(_key, std::move(_value));
+		return EmplaceInternal(_key, DreamSTL::Move(_value));
 	}
 
 	template<typename Key, typename Value, typename Hash, typename KeyEqual, typename Allocator>
 	inline typename HashMap<Key, Value, Hash, KeyEqual, Allocator>::AddResult HashMap<Key, Value, Hash, KeyEqual, Allocator>::Add(Key&& _key, const Value& _value)
 	{
-		return EmplaceInternal(std::move(_key), _value);
+		return EmplaceInternal(DreamSTL::Move(_key), _value);
 	}
 
 	template<typename Key, typename Value, typename Hash, typename KeyEqual, typename Allocator>
 	inline typename HashMap<Key, Value, Hash, KeyEqual, Allocator>::AddResult HashMap<Key, Value, Hash, KeyEqual, Allocator>::Add(Key&& _key, Value&& _value)
 	{
-		return EmplaceInternal(std::move(_key), std::move(_value));
+		return EmplaceInternal(DreamSTL::Move(_key), DreamSTL::Move(_value));
 	}
 
 	template<typename Key, typename Value, typename Hash, typename KeyEqual, typename Allocator>
@@ -105,33 +105,33 @@ namespace DreamSTL
 	template<typename Key, typename Value, typename Hash, typename KeyEqual, typename Allocator>
 	inline typename HashMap<Key, Value, Hash, KeyEqual, Allocator>::AddResult HashMap<Key, Value, Hash, KeyEqual, Allocator>::AddOrAssign(const Key& _key, Value&& _value)
 	{
-		return AssignInternal(_key, std::move(_value));
+		return AssignInternal(_key, DreamSTL::Move(_value));
 	}
 
 	template<typename Key, typename Value, typename Hash, typename KeyEqual, typename Allocator>
 	inline typename HashMap<Key, Value, Hash, KeyEqual, Allocator>::AddResult HashMap<Key, Value, Hash, KeyEqual, Allocator>::AddOrAssign(Key&& _key, const Value& _value)
 	{
-		return AssignInternal(std::move(_key), _value);
+		return AssignInternal(DreamSTL::Move(_key), _value);
 	}
 
 	template<typename Key, typename Value, typename Hash, typename KeyEqual, typename Allocator>
 	inline typename HashMap<Key, Value, Hash, KeyEqual, Allocator>::AddResult HashMap<Key, Value, Hash, KeyEqual, Allocator>::AddOrAssign(Key&& _key, Value&& _value)
 	{
-		return AssignInternal(std::move(_key), std::move(_value));
+		return AssignInternal(DreamSTL::Move(_key), DreamSTL::Move(_value));
 	}
 
 	template<typename Key, typename Value, typename Hash, typename KeyEqual, typename Allocator>
 	template<typename... Args>
 	inline typename HashMap<Key, Value, Hash, KeyEqual, Allocator>::AddResult HashMap<Key, Value, Hash, KeyEqual, Allocator>::Emplace(const Key& _key, Args&&... _args)
 	{
-		return EmplaceInternal(_key, std::forward<Args>(_args)...);
+		return EmplaceInternal(_key, DreamSTL::Forward<Args>(_args)...);
 	}
 
 	template<typename Key, typename Value, typename Hash, typename KeyEqual, typename Allocator>
 	template<typename... Args>
 	inline typename HashMap<Key, Value, Hash, KeyEqual, Allocator>::AddResult HashMap<Key, Value, Hash, KeyEqual, Allocator>::Emplace(Key&& _key, Args&&... _args)
 	{
-		return EmplaceInternal(std::move(_key), std::forward<Args>(_args)...);
+		return EmplaceInternal(DreamSTL::Move(_key), DreamSTL::Forward<Args>(_args)...);
 	}
 
 	// ---------------------------------------------------------------- 제거
@@ -189,7 +189,7 @@ namespace DreamSTL
 	inline typename HashMap<Key, Value, Hash, KeyEqual, Allocator>::AddResult HashMap<Key, Value, Hash, KeyEqual, Allocator>::EmplaceInternal(KeyArg&& _key, Args&&... _args)
 	{
 		// 앞의 _key는 찾는 데만 쓰고, 정말 넣을 때만 뒤의 _key가 이동된다
-		const auto [index, isAdded] = table.Emplace(_key, HashEntryInPlace(), std::forward<KeyArg>(_key), std::forward<Args>(_args)...);
+		const auto [index, isAdded] = table.Emplace(_key, HashEntryInPlace(), DreamSTL::Forward<KeyArg>(_key), DreamSTL::Forward<Args>(_args)...);
 		return { Iterator(table.Data() + index), isAdded };
 	}
 
@@ -197,11 +197,11 @@ namespace DreamSTL
 	template<typename KeyArg, typename ValueArg>
 	inline typename HashMap<Key, Value, Hash, KeyEqual, Allocator>::AddResult HashMap<Key, Value, Hash, KeyEqual, Allocator>::AssignInternal(KeyArg&& _key, ValueArg&& _value)
 	{
-		const AddResult result = EmplaceInternal(std::forward<KeyArg>(_key), std::forward<ValueArg>(_value));
+		const AddResult result = EmplaceInternal(DreamSTL::Forward<KeyArg>(_key), DreamSTL::Forward<ValueArg>(_value));
 		if (!result.isAdded)
 		{
 			// 이미 있던 키라면 위에서 _value를 건드리지 않았으므로 아직 쓸 수 있다
-			result.iterator->GetValue() = std::forward<ValueArg>(_value);
+			result.iterator->GetValue() = DreamSTL::Forward<ValueArg>(_value);
 		}
 		return result;
 	}

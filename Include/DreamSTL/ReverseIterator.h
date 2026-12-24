@@ -2,9 +2,9 @@
 #include <compare>
 #include <cstddef>
 #include <type_traits>
-#include <utility>
 
 #include "Iterator.h"
+#include "Utility.h"
 
 namespace DreamSTL
 {
@@ -29,7 +29,7 @@ namespace DreamSTL
 		using reference = IteratorReference<Iterator>;
 		using value_type = IteratorValue<Iterator>;
 		using difference_type = std::ptrdiff_t;
-		using pointer = std::remove_reference_t<reference>*;
+		using pointer = RemoveReference<reference>*;
 
 	public:
 		constexpr ReverseIterator() noexcept = default;

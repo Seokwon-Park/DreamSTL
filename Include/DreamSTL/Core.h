@@ -18,3 +18,11 @@
 #else
 #define DS_FORCE_INLINE inline __attribute__((always_inline))
 #endif
+
+// Move, Forward처럼 캐스팅만 하는 함수에 붙인다. 최적화를 끈 Debug에서도 함수를 호출하지 않는다.
+// MSVC는 본문이 return static_cast 한 줄인 함수에만 허용한다.
+#if defined(_MSC_VER) && !defined(__clang__)
+#define DS_CAST_FUNCTION [[msvc::intrinsic]]
+#else
+#define DS_CAST_FUNCTION [[gnu::always_inline]]
+#endif

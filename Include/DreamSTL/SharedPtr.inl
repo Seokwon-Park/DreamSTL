@@ -67,7 +67,7 @@ namespace DreamSTL
 
 	template<typename T, typename Deleter>
 	inline SharedPointerBlock<T, Deleter>::SharedPointerBlock(T* _ptr, Deleter&& _deleter) noexcept
-		: ptr(_ptr), deleter(std::move(_deleter))
+		: ptr(_ptr), deleter(DreamSTL::Move(_deleter))
 	{
 	}
 
@@ -86,7 +86,7 @@ namespace DreamSTL
 	template<typename T>
 	template<typename... Args>
 	inline SharedObjectBlock<T>::SharedObjectBlock(Args&&... _args)
-		: object(std::forward<Args>(_args)...)
+		: object(DreamSTL::Forward<Args>(_args)...)
 	{
 	}
 
@@ -123,7 +123,7 @@ namespace DreamSTL
 	template<typename U, typename Deleter>
 		requires (std::is_convertible_v<U*, T*> && std::is_invocable_v<Deleter&, U*>)
 	inline SharedPtr<T>::SharedPtr(U* _ptr, Deleter _deleter)
-		: SharedPtr(UniquePtr<U, Deleter>(_ptr, std::move(_deleter)))
+		: SharedPtr(UniquePtr<U, Deleter>(_ptr, DreamSTL::Move(_deleter)))
 	{
 	}
 
@@ -135,7 +135,7 @@ namespace DreamSTL
 		if (!_other.IsValid()) return;
 
 		// 할당이 끝난 다음에 소유권을 가져온다. 먼저 가져오면 할당이 실패했을 때 객체가 샌다
-		control = new SharedPointerBlock<U, Deleter>(_other.Get(), std::move(_other.GetDeleter()));
+		control = new SharedPointerBlock<U, Deleter>(_other.Get(), DreamSTL::Move(_other.GetDeleter()));
 		ptr = _other.Release();
 	}
 
@@ -166,7 +166,7 @@ namespace DreamSTL
 	template<typename U>
 		requires std::is_convertible_v<U*, T*>
 	inline SharedPtr<T>::SharedPtr(SharedPtr<U>&& _other) noexcept
-		: SharedPtr(std::move(_other), _other.ptr)
+		: SharedPtr(DreamSTL::Move(_other), _other.ptr)
 	{
 	}
 
@@ -206,7 +206,7 @@ namespace DreamSTL
 	template<typename T>
 	inline SharedPtr<T>& SharedPtr<T>::operator=(SharedPtr&& _other) noexcept
 	{
-		SharedPtr(std::move(_other)).Swap(*this);
+		SharedPtr(DreamSTL::Move(_other)).Swap(*this);
 		return *this;
 	}
 
@@ -274,7 +274,7 @@ namespace DreamSTL
 		requires (std::is_convertible_v<U*, T*> && std::is_invocable_v<Deleter&, U*>)
 	inline void SharedPtr<T>::Reset(U* _ptr, Deleter _deleter)
 	{
-		SharedPtr(_ptr, std::move(_deleter)).Swap(*this);
+		SharedPtr(_ptr, DreamSTL::Move(_deleter)).Swap(*this);
 	}
 
 	template<typename T>
@@ -362,7 +362,7 @@ namespace DreamSTL
 	template<typename T>
 	inline WeakPtr<T>& WeakPtr<T>::operator=(WeakPtr&& _other) noexcept
 	{
-		WeakPtr(std::move(_other)).Swap(*this);
+		WeakPtr(DreamSTL::Move(_other)).Swap(*this);
 		return *this;
 	}
 
@@ -402,7 +402,7 @@ namespace DreamSTL
 		static_assert(!std::is_array_v<T>, "배열은 지원하지 않는다. DreamSTL::Array를 사용할 것");
 
 		// T의 생성자가 예외를 던지면 new가 블록 메모리를 돌려준다
-		auto* block = new SharedObjectBlock<std::remove_cv_t<T>>(std::forward<Args>(_args)...);
+		auto* block = new SharedObjectBlock<std::remove_cv_t<T>>(DreamSTL::Forward<Args>(_args)...);
 		return SharedPtr<T>::Adopt(block->Object(), block);
 	}
 

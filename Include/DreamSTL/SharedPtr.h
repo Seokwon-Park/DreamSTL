@@ -8,6 +8,7 @@
 
 #include "Core.h"
 #include "UniquePtr.h"
+#include "Utility.h"
 
 namespace DreamSTL
 {

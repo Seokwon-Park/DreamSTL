@@ -7,7 +7,7 @@ namespace DreamSTL
 	template<typename T>
 	template<typename ...Args>
 	inline ListNode<T>::ListNode(Args && ..._args)
-		:value(std::forward<Args>(_args)...)
+		:value(DreamSTL::Forward<Args>(_args)...)
 	{
 	}
 
