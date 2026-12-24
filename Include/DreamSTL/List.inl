@@ -374,7 +374,7 @@ namespace DreamSTL
 		ListNodeBase* cur = &sentinel;
 		do
 		{
-			std::swap(cur->prev, cur->next);
+			DreamSTL::Swap(cur->prev, cur->next);
 			cur = cur->prev;   // 방금 바꿨으므로 원래의 next는 prev에 있다
 		} while (cur != &sentinel);
 	}

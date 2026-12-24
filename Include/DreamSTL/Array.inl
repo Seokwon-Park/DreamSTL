@@ -415,10 +415,10 @@ namespace DreamSTL
 	template<typename T, typename Allocator>
 	inline void Array<T, Allocator>::Swap(Array& _other) noexcept
 	{
-		std::swap(data, _other.data);
-		std::swap(size, _other.size);
-		std::swap(capacity, _other.capacity);
-		std::swap(allocator, _other.allocator);
+		DreamSTL::Swap(data, _other.data);
+		DreamSTL::Swap(size, _other.size);
+		DreamSTL::Swap(capacity, _other.capacity);
+		DreamSTL::Swap(allocator, _other.allocator);
 	}
 
 	template<typename T, typename Allocator>

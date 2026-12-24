@@ -132,9 +132,8 @@ namespace DreamSTL
 	template<typename T, typename Deleter>
 	inline void UniquePtr<T, Deleter>::Swap(UniquePtr& _other) noexcept
 	{
-		using std::swap;
-		swap(ptr, _other.ptr);
-		swap(deleter, _other.deleter);
+		DreamSTL::Swap(ptr, _other.ptr);
+		DreamSTL::Swap(deleter, _other.deleter);
 	}
 
 	// ---------------------------------------------------------------- 생성 헬퍼 / 비교

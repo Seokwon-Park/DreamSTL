@@ -280,8 +280,8 @@ namespace DreamSTL
 	template<typename T>
 	inline void SharedPtr<T>::Swap(SharedPtr& _other) noexcept
 	{
-		std::swap(ptr, _other.ptr);
-		std::swap(control, _other.control);
+		DreamSTL::Swap(ptr, _other.ptr);
+		DreamSTL::Swap(control, _other.control);
 	}
 
 	// ---------------------------------------------------------------- WeakPtr 생성 / 소멸
@@ -390,8 +390,8 @@ namespace DreamSTL
 	template<typename T>
 	inline void WeakPtr<T>::Swap(WeakPtr& _other) noexcept
 	{
-		std::swap(ptr, _other.ptr);
-		std::swap(control, _other.control);
+		DreamSTL::Swap(ptr, _other.ptr);
+		DreamSTL::Swap(control, _other.control);
 	}
 
 	// ---------------------------------------------------------------- 생성 헬퍼 / 비교

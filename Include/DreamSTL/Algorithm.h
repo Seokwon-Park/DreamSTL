@@ -307,7 +307,6 @@ namespace DreamSTL
 		template<typename T, typename Compare>
 		void HeapSort(T* _first, T* _last, Compare& _compare)
 		{
-			using std::swap;
 			const std::ptrdiff_t count = _last - _first;
 
 			for (std::ptrdiff_t root = count / 2 - 1; root >= 0; --root)
@@ -315,7 +314,7 @@ namespace DreamSTL
 
 			for (std::ptrdiff_t end = count - 1; end > 0; --end)
 			{
-				swap(_first[0], _first[end]);   // 가장 큰 원소를 맨 뒤로
+				DreamSTL::Swap(_first[0], _first[end]);   // 가장 큰 원소를 맨 뒤로
 				SiftDown(_first, 0, end, _compare);
 			}
 		}
@@ -324,12 +323,11 @@ namespace DreamSTL
 		template<typename T, typename Compare>
 		void SortThree(T* _a, T* _b, T* _c, Compare& _compare)
 		{
-			using std::swap;
-			if (_compare(*_b, *_a)) swap(*_a, *_b);
+			if (_compare(*_b, *_a)) DreamSTL::Swap(*_a, *_b);
 			if (_compare(*_c, *_b))
 			{
-				swap(*_b, *_c);
-				if (_compare(*_b, *_a)) swap(*_a, *_b);
+				DreamSTL::Swap(*_b, *_c);
+				if (_compare(*_b, *_a)) DreamSTL::Swap(*_a, *_b);
 			}
 		}
 
@@ -338,12 +336,11 @@ namespace DreamSTL
 		template<typename T, typename Compare>
 		[[nodiscard]] T* Partition(T* _first, T* _last, Compare& _compare)
 		{
-			using std::swap;
 			T* mid = _first + (_last - _first) / 2;
 			SortThree(_first, mid, _last - 1, _compare);
 
 			T* pivot = _last - 2;
-			swap(*mid, *pivot);   // 나누는 동안 기준값을 끝에서 두 번째 자리에 치워 둔다
+			DreamSTL::Swap(*mid, *pivot);   // 나누는 동안 기준값을 끝에서 두 번째 자리에 치워 둔다
 
 			// *_first <= 기준값이고 왼쪽 탐색은 기준값 자신을 만나면 멈춘다. 그래서 범위 검사가 필요 없다.
 			// 여기서 assert가 나면 비교 함수가 잘못된 것이다 (예: < 대신 <= 사용).
@@ -356,10 +353,10 @@ namespace DreamSTL
 
 				if (left >= right)
 					break;
-				swap(*left, *right);
+				DreamSTL::Swap(*left, *right);
 			}
 			if (left != pivot)
-				swap(*left, *pivot);
+				DreamSTL::Swap(*left, *pivot);
 			return left;
 		}
 

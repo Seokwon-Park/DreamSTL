@@ -140,8 +140,8 @@ namespace DreamSTL
 		entries.Swap(_other.entries);
 		buckets.Swap(_other.buckets);
 		if constexpr (StoresHash) hashes.Swap(_other.hashes);
-		std::swap(hash, _other.hash);
-		std::swap(keyEqual, _other.keyEqual);
+		DreamSTL::Swap(hash, _other.hash);
+		DreamSTL::Swap(keyEqual, _other.keyEqual);
 	}
 
 	// ---------------------------------------------------------------- 내부 헬퍼
