@@ -165,7 +165,7 @@ namespace DreamSTL
 			T* destFirst = _destLast - count;
 
 			if (count != 0)
-				std::memmove(destFirst, _first, sizeof(T) * count);
+				std::memmove(static_cast<void*>(destFirst), _first, sizeof(T) * count);
 
 			return destFirst;
 		}
@@ -192,7 +192,7 @@ namespace DreamSTL
 			const std::size_t count = static_cast<std::size_t>(_last - _first);
 
 			if (count != 0)
-				std::memmove(_destFirst, _first, sizeof(T) * count);
+				std::memmove(static_cast<void*>(_destFirst), _first, sizeof(T) * count);
 
 			return _destFirst + count;
 		}

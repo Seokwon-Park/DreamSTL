@@ -61,7 +61,7 @@ namespace DreamSTL
 
 		if constexpr (std::is_trivially_copyable_v<T>)
 		{
-			std::memcpy(data, _other.data, sizeof(T) * _other.size);
+			std::memcpy(static_cast<void*>(data), _other.data, sizeof(T) * _other.size);
 		}
 		else
 		{
@@ -311,7 +311,7 @@ namespace DreamSTL
 
 		if constexpr (std::is_trivially_copyable_v<T>)
 		{
-			std::memmove(data + _index + 1, data + _index, sizeof(T) * (size - _index));
+			std::memmove(static_cast<void*>(data + _index + 1), data + _index, sizeof(T) * (size - _index));
 		}
 		else
 		{
@@ -389,7 +389,7 @@ namespace DreamSTL
 		{
 			if constexpr (std::is_trivially_copyable_v<T>)
 			{
-				std::memcpy(newData, data, sizeof(T) * size);
+				std::memcpy(static_cast<void*>(newData), data, sizeof(T) * size);
 			}
 			else
 			{
@@ -466,7 +466,7 @@ namespace DreamSTL
 		{
 			if constexpr (std::is_trivially_copyable_v<T>)
 			{
-				std::memcpy(newData, data, sizeof(T) * size);
+				std::memcpy(static_cast<void*>(newData), data, sizeof(T) * size);
 			}
 			else
 			{
@@ -511,4 +511,4 @@ namespace DreamSTL
 	}
 
 
-}
+}

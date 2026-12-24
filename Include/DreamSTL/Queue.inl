@@ -206,8 +206,8 @@ namespace DreamSTL
 			// 끝에서 접힌 경우 두 덩어리로 나눠 복사: [head, 버퍼 끝) + [0, 나머지)
 			const SizeType untilEnd = capacity - head;
 			const SizeType firstCount = size < untilEnd ? size : untilEnd;
-			std::memcpy(_newData, data + head, sizeof(T) * firstCount);
-			std::memcpy(_newData + firstCount, data, sizeof(T) * (size - firstCount));
+			std::memcpy(static_cast<void*>(_newData), data + head, sizeof(T) * firstCount);
+			std::memcpy(static_cast<void*>(_newData + firstCount), data, sizeof(T) * (size - firstCount));
 		}
 		else
 		{
