@@ -57,6 +57,8 @@ namespace
 	// if (optional)은 되지만 숫자로 바뀌지는 않는다
 	static_assert(!std::is_convertible_v<Optional<int>, bool>);
 
+	bool Has(const Optional<Counted>& _value, int _number) { return _value.HasValue() && _value->number == _number; }
+
 	constexpr Optional<int> FindEven(int _value)
 	{
 		if (_value % 2 != 0) return {};
@@ -100,28 +102,28 @@ TEST(Optional, CopyAndMove)
 		const Optional<Counted> one = Counted(1);
 
 		Optional<Counted> a = one;
-		CHECK(a->number == 1 && one->number == 1);
+		CHECK(Has(a, 1) && Has(one, 1));
 		Optional<Counted> b = none;
 		CHECK(!b);
 
 		b = one;                       // 없음 <- 있음
-		CHECK(b->number == 1);
+		CHECK(Has(b, 1));
 		b = Optional<Counted>(Counted(2));   // 있음 <- 있음
-		CHECK(b->number == 2);
+		CHECK(Has(b, 2));
 		a = none;                      // 있음 <- 없음
 		CHECK(!a);
 		a = none;                      // 없음 <- 없음
 		CHECK(!a);
 
 		Optional<Counted> c = DreamSTL::Move(b);
-		CHECK(c->number == 2);
-		CHECK(b.HasValue() && b->number == -1);   // 옮긴 뒤에도 남은 값이 있다
+		CHECK(Has(c, 2));
+		CHECK(Has(b, -1));   // 옮긴 뒤에도 남은 값이 있다
 		a = DreamSTL::Move(c);
-		CHECK(a->number == 2);
+		CHECK(Has(a, 2));
 
 		const Optional<Counted>& self = a;
 		a = self;
-		CHECK(a->number == 2);
+		CHECK(Has(a, 2));
 		a = {};
 		CHECK(!a);
 	}
