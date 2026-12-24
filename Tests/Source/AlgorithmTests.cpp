@@ -1,4 +1,5 @@
 // Tests/Source/AlgorithmTests.cpp
+#include <algorithm>
 #include <cstdint>
 #include <cstring>
 #include <limits>
@@ -216,4 +217,86 @@ TEST(Equal, NonTrivialAndEmpty)
 
 	const int* null = nullptr;
 	CHECK(DreamSTL::Equal(null, null, null));
+}
+
+namespace
+{
+	constexpr int Numbers[] = { 3, 1, 4, 1, 5, 9, 2, 6, 5, 9 };
+	constexpr const int* NumbersEnd = Numbers + 10;
+
+	static_assert(DreamSTL::FindIf(Numbers, NumbersEnd, [](int _value) { return _value > 4; }) == Numbers + 4);
+	static_assert(DreamSTL::Count(Numbers, NumbersEnd, 9) == 2);
+	static_assert(DreamSTL::MinElement(Numbers, NumbersEnd) == Numbers + 1);
+	static_assert(DreamSTL::MaxElement(Numbers, NumbersEnd) == Numbers + 5);
+
+	struct Item { int key; int order; };
+}
+
+TEST(FindIf, EveryPosition)
+{
+	int values[8] = {};
+	for (int i = 0; i < 8; ++i)
+	{
+		values[i] = 1;
+		int* found = DreamSTL::FindIf(values, values + 8, [](int _value) { return _value == 1; });
+		CHECK(found == values + i);
+		*found = 0;   // const가 아닌 구간에서 찾으면 바꿀 수 있다
+	}
+	CHECK(DreamSTL::FindIf(values, values + 8, [](int _value) { return _value == 1; }) == values + 8);
+}
+
+TEST(FindIf, StopsAtFirstMatch)
+{
+	int callCount = 0;
+	const int* found = DreamSTL::FindIf(Numbers, NumbersEnd, [&](int _value) { ++callCount; return _value == 4; });
+	CHECK(found == Numbers + 2);
+	CHECK(callCount == 3);
+}
+
+TEST(AnyOfAllOf, Results)
+{
+	const auto isPositive = [](int _value) { return _value > 0; };
+	const auto isNine = [](int _value) { return _value == 9; };
+	const auto isTen = [](int _value) { return _value == 10; };
+	CHECK(DreamSTL::AnyOf(Numbers, NumbersEnd, isNine));
+	CHECK(!DreamSTL::AnyOf(Numbers, NumbersEnd, isTen));
+	CHECK(DreamSTL::AllOf(Numbers, NumbersEnd, isPositive));
+	CHECK(!DreamSTL::AllOf(Numbers, NumbersEnd, isNine));
+
+	// 마지막 원소만 맞거나 어긋날 때
+	CHECK(DreamSTL::AnyOf(Numbers + 6, NumbersEnd, isNine));
+	CHECK(!DreamSTL::AllOf(Numbers + 6, NumbersEnd, [](int _value) { return _value < 9; }));
+}
+
+TEST(AnyOfAllOf, EmptyRange)
+{
+	const auto always = [](int) { return true; };
+	const auto never = [](int) { return false; };
+	const int* none = nullptr;
+	CHECK(!DreamSTL::AnyOf(none, none, always));
+	CHECK(DreamSTL::AllOf(none, none, never));
+	CHECK(DreamSTL::FindIf(none, none, always) == none);
+	CHECK(DreamSTL::Count(none, none, 1) == 0);
+	CHECK(DreamSTL::MinElement(none, none) == none);
+	CHECK(DreamSTL::MaxElement(none, none) == none);
+}
+
+TEST(MinMaxElement, FirstOfEqualsLikeStd)
+{
+	// 같은 값이 많은 배열을 여러 개 만들어 std와 같은 자리를 고르는지 본다
+	unsigned state = 1;
+	bool isSame = true;
+	for (int size = 1; size < 40; ++size)
+	{
+		Item items[40];
+		for (int i = 0; i < size; ++i)
+		{
+			state = state * 1664525u + 1013904223u;
+			items[i] = { static_cast<int>(state >> 16) % 6, i };
+		}
+		const auto isLess = [](const Item& _a, const Item& _b) { return _a.key < _b.key; };
+		isSame &= DreamSTL::MinElement(items, items + size, isLess) == std::min_element(items, items + size, isLess);
+		isSame &= DreamSTL::MaxElement(items, items + size, isLess) == std::max_element(items, items + size, isLess);
+	}
+	CHECK(isSame);
 }

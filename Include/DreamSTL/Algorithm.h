@@ -133,6 +133,72 @@ namespace DreamSTL
 			return Detail::FindScalar(_first, _last, _value);
 	}
 
+	// _predicate(원소)가 true인 첫 원소의 주소. 없으면 _last
+	template<typename T, typename Predicate>
+	[[nodiscard]] constexpr T* FindIf(T* _first, T* _last, Predicate _predicate)
+	{
+		for (; _first != _last; ++_first)
+		{
+			if (_predicate(*_first))
+				break;
+		}
+		return _first;
+	}
+
+	// 하나라도 _predicate가 true면 true. 빈 구간은 false. "하나도 없다"는 !AnyOf(...)로 쓴다
+	template<typename T, typename Predicate>
+	[[nodiscard]] constexpr bool AnyOf(T* _first, T* _last, Predicate _predicate)
+	{
+		return DreamSTL::FindIf(_first, _last, DreamSTL::Move(_predicate)) != _last;
+	}
+
+	// 모두 _predicate가 true면 true. 어긋나는 원소가 없다는 뜻이므로 빈 구간도 true
+	template<typename T, typename Predicate>
+	[[nodiscard]] constexpr bool AllOf(T* _first, T* _last, Predicate _predicate)
+	{
+		return DreamSTL::FindIf(_first, _last, [&](T& _element) { return !_predicate(_element); }) == _last;
+	}
+
+	// _value와 같은 원소의 개수
+	template<typename T>
+	[[nodiscard]] constexpr std::size_t Count(const T* _first, const T* _last, const T& _value)
+	{
+		std::size_t count = 0;
+		for (; _first != _last; ++_first)
+		{
+			if (*_first == _value)
+				++count;
+		}
+		return count;
+	}
+
+	// 가장 작은 원소의 주소. 여럿이면 그중 첫 번째, 빈 구간이면 _last.
+	// _compare(a, b)는 Sort처럼 a가 b보다 작을 때만 true
+	template<typename T, typename Compare = std::less<>>
+	[[nodiscard]] constexpr T* MinElement(T* _first, T* _last, Compare _compare = {})
+	{
+		T* smallest = _first;
+		for (T* element = _first; element != _last; ++element)
+		{
+			if (_compare(*element, *smallest))
+				smallest = element;
+		}
+		return smallest;
+	}
+
+	// 가장 큰 원소의 주소. 여럿이면 그중 첫 번째, 빈 구간이면 _last
+	template<typename T, typename Compare = std::less<>>
+	[[nodiscard]] constexpr T* MaxElement(T* _first, T* _last, Compare _compare = {})
+	{
+		T* largest = _first;
+		for (T* element = _first; element != _last; ++element)
+		{
+			if (_compare(*largest, *element))
+				largest = element;
+		}
+		return largest;
+	}
+
 	// [_first, _last)와 _otherFirst부터 같은 개수의 원소가 모두 같은지 비교한다.
 	// 두 구간의 길이가 같은지는 부르는 쪽에서 먼저 확인해야 한다.
 	template<typename T>
