@@ -2,18 +2,18 @@
 #include <type_traits>
 #include <utility>
 
-#include "DreamSTL/Algorithm.h"
-#include "DreamSTL/Array.h"
-#include "DreamSTL/SharedPtr.h"
-#include "DreamSTL/UniquePtr.h"
+#include "DreamTL/Algorithm.h"
+#include "DreamTL/Array.h"
+#include "DreamTL/SharedPtr.h"
+#include "DreamTL/UniquePtr.h"
 #include "LifetimeCounter.h"
 #include "TestFramework.h"
 
-using DreamSTL::MakeUnique;
-using DreamSTL::SharedPtr;
-using DreamSTL::UniquePtr;
-using DreamSTL::Test::LifetimeCounter;
-using DreamSTL::Test::LifetimeScope;
+using DreamTL::MakeUnique;
+using DreamTL::SharedPtr;
+using DreamTL::UniquePtr;
+using DreamTL::Test::LifetimeCounter;
+using DreamTL::Test::LifetimeScope;
 
 namespace
 {
@@ -157,11 +157,11 @@ TEST(UniquePtr, CustomDeleter)
 TEST(UniquePtr, InsideArray)
 {
 	LifetimeScope scope;
-	DreamSTL::Array<CounterPtr> items;
+	DreamTL::Array<CounterPtr> items;
 	for (int i = 0; i < 20; ++i) items.Add(MakeUnique<LifetimeCounter>((i * 7) % 20));   // 재할당을 여러 번 거친다
 	CHECK(LifetimeCounter::alive == 20);
 
-	DreamSTL::Sort(items.Data(), items.Data() + items.Size(),
+	DreamTL::Sort(items.Data(), items.Data() + items.Size(),
 		[](const CounterPtr& _a, const CounterPtr& _b) { return _a->value < _b->value; });
 	bool sorted = true;
 	for (int i = 0; i < 20; ++i) sorted = sorted && items[static_cast<unsigned>(i)]->value == i;

@@ -7,10 +7,10 @@
 #include <string_view>
 #include <type_traits>
 
-#include "DreamSTL/StringView.h"
+#include "DreamTL/StringView.h"
 #include "TestFramework.h"
 
-using DreamSTL::StringView;
+using DreamTL::StringView;
 
 // ---------------------------------------------------------------- 컴파일 타임
 

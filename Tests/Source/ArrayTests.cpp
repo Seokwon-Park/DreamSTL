@@ -5,13 +5,13 @@
 #include <algorithm>
 #include <utility>
 
-#include "DreamSTL/Array.h"
+#include "DreamTL/Array.h"
 #include "LifetimeCounter.h"
 #include "TestFramework.h"
 
-using DreamSTL::Array;
-using DreamSTL::Test::LifetimeCounter;
-using DreamSTL::Test::LifetimeScope;
+using DreamTL::Array;
+using DreamTL::Test::LifetimeCounter;
+using DreamTL::Test::LifetimeScope;
 
 // ---------------------------------------------------------------- 생성
 

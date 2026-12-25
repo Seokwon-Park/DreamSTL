@@ -7,14 +7,14 @@
 #include <unordered_map>
 #include <vector>
 
-#include "DreamSTL/HashMap.h"
-#include "DreamSTL/UniquePtr.h"
+#include "DreamTL/HashMap.h"
+#include "DreamTL/UniquePtr.h"
 #include "LifetimeCounter.h"
 #include "TestFramework.h"
 
-using DreamSTL::HashMap;
-using DreamSTL::Test::LifetimeCounter;
-using DreamSTL::Test::LifetimeScope;
+using DreamTL::HashMap;
+using DreamTL::Test::LifetimeCounter;
+using DreamTL::Test::LifetimeScope;
 
 namespace
 {
@@ -69,14 +69,14 @@ namespace
 			++stats->allocations;
 			++stats->liveBlocks;
 			stats->liveBytes += static_cast<long long>(_bytes);
-			return DreamSTL::DefaultAllocator().Allocate(_bytes, _alignment);
+			return DreamTL::DefaultAllocator().Allocate(_bytes, _alignment);
 		}
 
 		void Deallocate(void* _ptr, std::size_t _bytes, std::size_t _alignment) noexcept
 		{
 			--stats->liveBlocks;
 			stats->liveBytes -= static_cast<long long>(_bytes);
-			DreamSTL::DefaultAllocator().Deallocate(_ptr, _bytes, _alignment);
+			DreamTL::DefaultAllocator().Deallocate(_ptr, _bytes, _alignment);
 		}
 
 		bool operator==(const TrackingAllocator&) const = default;
@@ -183,11 +183,11 @@ namespace
 // ---------------------------------------------------------------- 컴파일 시간 검사
 
 static_assert(std::is_same_v<decltype(HashMap<int, int>().begin()->GetKey()), const int&>);
-static_assert(!std::is_copy_assignable_v<DreamSTL::HashMapEntry<int, int>>);
-static_assert(!std::is_move_assignable_v<DreamSTL::HashMapEntry<int, int>>);
+static_assert(!std::is_copy_assignable_v<DreamTL::HashMapEntry<int, int>>);
+static_assert(!std::is_move_assignable_v<DreamTL::HashMapEntry<int, int>>);
 static_assert(std::is_nothrow_move_constructible_v<HashMap<std::string, int>>);
 static_assert(std::is_nothrow_move_assignable_v<HashMap<std::string, int>>);
-static_assert(DreamSTL::IsContiguousIterator<HashMap<int, int>::Iterator>);
+static_assert(DreamTL::IsContiguousIterator<HashMap<int, int>::Iterator>);
 static_assert(std::forward_iterator<HashMap<int, int>::Iterator>);
 static_assert(std::is_convertible_v<HashMap<int, int>::Iterator, HashMap<int, int>::ConstIterator>);
 static_assert(!std::is_convertible_v<HashMap<int, int>::ConstIterator, HashMap<int, int>::Iterator>);
@@ -442,19 +442,19 @@ TEST(HashMap, SelfReferenceAssign)
 
 TEST(HashMap, MoveOnlyValue)
 {
-	HashMap<int, DreamSTL::UniquePtr<int>> map;
-	for (int i = 0; i < 100; ++i) map.Add(i, DreamSTL::MakeUnique<int>(i));
-	map[200] = DreamSTL::MakeUnique<int>(200);
-	map.AddOrAssign(5, DreamSTL::MakeUnique<int>(55));
+	HashMap<int, DreamTL::UniquePtr<int>> map;
+	for (int i = 0; i < 100; ++i) map.Add(i, DreamTL::MakeUnique<int>(i));
+	map[200] = DreamTL::MakeUnique<int>(200);
+	map.AddOrAssign(5, DreamTL::MakeUnique<int>(55));
 	CHECK(map[300].Get() == nullptr);
 
 	CHECK(map.Remove(0));
 	CHECK(*map[99] == 99 && *map[200] == 200 && *map[5] == 55);
 
-	HashMap<int, DreamSTL::UniquePtr<int>> moved = std::move(map);
+	HashMap<int, DreamTL::UniquePtr<int>> moved = std::move(map);
 	CHECK(map.IsEmpty() && !map.Contains(1));
 	CHECK(*moved[42] == 42);
-	map.Add(1, DreamSTL::MakeUnique<int>(1));   // 이동된 뒤에도 다시 쓸 수 있다
+	map.Add(1, DreamTL::MakeUnique<int>(1));   // 이동된 뒤에도 다시 쓸 수 있다
 	CHECK(*map[1] == 1);
 }
 

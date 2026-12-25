@@ -4,15 +4,15 @@
 #include <iterator>
 #include <utility>
 
-#include "DreamSTL/Array.h"
-#include "DreamSTL/ContiguousIterator.h"
-#include "DreamSTL/HashMap.h"
-#include "DreamSTL/List.h"
-#include "DreamSTL/ReverseIterator.h"
-#include "DreamSTL/String.h"
+#include "DreamTL/Array.h"
+#include "DreamTL/ContiguousIterator.h"
+#include "DreamTL/HashMap.h"
+#include "DreamTL/List.h"
+#include "DreamTL/ReverseIterator.h"
+#include "DreamTL/String.h"
 #include "TestFramework.h"
 
-using namespace DreamSTL;
+using namespace DreamTL;
 
 namespace
 {

@@ -14,7 +14,7 @@
 #pragma once
 #include "TestFramework.h"
 
-namespace DreamSTL::Test
+namespace DreamTL::Test
 {
 	class LifetimeCounter
 	{

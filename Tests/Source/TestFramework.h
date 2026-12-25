@@ -3,7 +3,7 @@
 //
 //   TEST(Array, AddGrows)
 //   {
-//       DreamSTL::Array<int> a;
+//       DreamTL::Array<int> a;
 //       a.Add(1);
 //       CHECK(a.Size() == 1);     // 실패해도 계속 진행
 //       REQUIRE(!a.IsEmpty());    // 실패하면 이 테스트만 즉시 종료
@@ -16,7 +16,7 @@
 #include <cstring>
 #include <vector>
 
-namespace DreamSTL::Test
+namespace DreamTL::Test
 {
 	using TestFunc = void (*)();
 
@@ -88,23 +88,23 @@ namespace DreamSTL::Test
 	}
 }
 
-#define DS_TEST_CONCAT_INNER(a, b) a##b
-#define DS_TEST_CONCAT(a, b) DS_TEST_CONCAT_INNER(a, b)
+#define DTL_TEST_CONCAT_INNER(a, b) a##b
+#define DTL_TEST_CONCAT(a, b) DTL_TEST_CONCAT_INNER(a, b)
 
 // TEST(Suite, Name) { ... }
 // 1) 테스트 함수를 선언하고  2) 등록용 전역 객체를 만들고  3) 함수 본문을 뒤에 붙인다.
 #define TEST(_suite, _name)                                                              \
-	static void DS_TEST_CONCAT(Test_##_suite##_, _name)();                               \
-	static ::DreamSTL::Test::Registrar DS_TEST_CONCAT(Registrar_##_suite##_, _name)(     \
-		#_suite, #_name, &DS_TEST_CONCAT(Test_##_suite##_, _name));                      \
-	static void DS_TEST_CONCAT(Test_##_suite##_, _name)()
+	static void DTL_TEST_CONCAT(Test_##_suite##_, _name)();                               \
+	static ::DreamTL::Test::Registrar DTL_TEST_CONCAT(Registrar_##_suite##_, _name)(     \
+		#_suite, #_name, &DTL_TEST_CONCAT(Test_##_suite##_, _name));                      \
+	static void DTL_TEST_CONCAT(Test_##_suite##_, _name)()
 
 // 실패해도 테스트를 계속 진행
 #define CHECK(_expr)                                                         \
 	do                                                                       \
 	{                                                                        \
 		if (!(_expr))                                                        \
-			::DreamSTL::Test::ReportFailure(#_expr, __FILE__, __LINE__);     \
+			::DreamTL::Test::ReportFailure(#_expr, __FILE__, __LINE__);     \
 	} while (0)
 
 // 실패하면 이 테스트 함수에서 바로 return (뒤 코드가 의미 없을 때)
@@ -113,7 +113,7 @@ namespace DreamSTL::Test
 	{                                                                        \
 		if (!(_expr))                                                        \
 		{                                                                    \
-			::DreamSTL::Test::ReportFailure(#_expr, __FILE__, __LINE__);     \
+			::DreamTL::Test::ReportFailure(#_expr, __FILE__, __LINE__);     \
 			return;                                                          \
 		}                                                                    \
 	} while (0)

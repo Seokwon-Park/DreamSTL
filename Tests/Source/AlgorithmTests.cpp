@@ -6,12 +6,12 @@
 #include <string>
 #include <vector>
 
-#include "DreamSTL/Algorithm.h"
+#include "DreamTL/Algorithm.h"
 #include "LifetimeCounter.h"
 #include "TestFramework.h"
 
-using DreamSTL::Test::LifetimeCounter;
-using DreamSTL::Test::LifetimeScope;
+using DreamTL::Test::LifetimeCounter;
+using DreamTL::Test::LifetimeScope;
 
 namespace
 {
@@ -32,13 +32,13 @@ namespace
 				T* first = buffer.data() + offset;
 				const T* last = first + length;
 
-				if (DreamSTL::Find<T>(first, last, _target) != last) return false;
+				if (DreamTL::Find<T>(first, last, _target) != last) return false;
 
 				// 뒤에서부터 채우므로 매번 "여러 개 중 첫 번째"를 찾아야 한다.
 				for (int i = length - 1; i >= 0; --i)
 				{
 					first[i] = _target;
-					if (DreamSTL::Find<T>(first, last, _target) != first + i) return false;
+					if (DreamTL::Find<T>(first, last, _target) != first + i) return false;
 				}
 			}
 		}
@@ -73,21 +73,21 @@ TEST(Find, FloatUsesOperatorEqual)
 {
 	const float nan = std::numeric_limits<float>::quiet_NaN();
 	const float values[] = { 1.0f, nan, -0.0f, 2.0f, 3.0f };
-	CHECK(DreamSTL::Find(values, values + 5, 0.0f) == values + 2);   // -0.0 == 0.0
-	CHECK(DreamSTL::Find(values, values + 5, nan) == values + 5);    // NaN != NaN
+	CHECK(DreamTL::Find(values, values + 5, 0.0f) == values + 2);   // -0.0 == 0.0
+	CHECK(DreamTL::Find(values, values + 5, nan) == values + 5);    // NaN != NaN
 }
 
 TEST(Find, NonTrivialType)
 {
 	const std::string values[] = { "a", "b", "c", "b" };
-	CHECK(DreamSTL::Find(values, values + 4, std::string("b")) == values + 1);
-	CHECK(DreamSTL::Find(values, values + 4, std::string("z")) == values + 4);
+	CHECK(DreamTL::Find(values, values + 4, std::string("b")) == values + 1);
+	CHECK(DreamTL::Find(values, values + 4, std::string("z")) == values + 4);
 }
 
 TEST(Find, EmptyRange)
 {
 	const int* null = nullptr;
-	CHECK(DreamSTL::Find(null, null, 1) == null);
+	CHECK(DreamTL::Find(null, null, 1) == null);
 }
 
 // ---------------------------------------------------------------- MoveBackward
@@ -95,7 +95,7 @@ TEST(Find, EmptyRange)
 TEST(MoveBackward, OverlappingTrivial)
 {
 	int values[] = { 1, 2, 3, 4, 0 };
-	int* result = DreamSTL::MoveBackward(values, values + 4, values + 5);
+	int* result = DreamTL::MoveBackward(values, values + 4, values + 5);
 	CHECK(result == values + 1);
 	CHECK(values[1] == 1 && values[2] == 2 && values[3] == 3 && values[4] == 4);
 }
@@ -106,7 +106,7 @@ TEST(MoveBackward, OverlappingNonTrivial)
 	LifetimeCounter values[] = { 1, 2, 3, 4, 0 };
 	const int constructed = LifetimeCounter::constructed + LifetimeCounter::copied + LifetimeCounter::moved;
 
-	LifetimeCounter* result = DreamSTL::MoveBackward(values, values + 4, values + 5);
+	LifetimeCounter* result = DreamTL::MoveBackward(values, values + 4, values + 5);
 	CHECK(result == values + 1);
 	CHECK(values[0] == LifetimeCounter::MovedFromValue);
 	CHECK(values[1] == 1 && values[2] == 2 && values[3] == 3 && values[4] == 4);
@@ -121,7 +121,7 @@ TEST(MoveBackward, OverlappingNonTrivial)
 TEST(MoveBackward, EmptyRange)
 {
 	int values[] = { 1, 2 };
-	CHECK(DreamSTL::MoveBackward(values, values, values + 2) == values + 2);
+	CHECK(DreamTL::MoveBackward(values, values, values + 2) == values + 2);
 	CHECK(values[0] == 1 && values[1] == 2);
 }
 
@@ -130,7 +130,7 @@ TEST(MoveBackward, EmptyRange)
 TEST(MoveForward, OverlappingTrivial)
 {
 	int values[] = { 0, 1, 2, 3, 4 };
-	int* result = DreamSTL::MoveForward(values + 1, values + 5, values);
+	int* result = DreamTL::MoveForward(values + 1, values + 5, values);
 	CHECK(result == values + 4);
 	CHECK(values[0] == 1 && values[1] == 2 && values[2] == 3 && values[3] == 4);
 }
@@ -141,7 +141,7 @@ TEST(MoveForward, OverlappingNonTrivial)
 	LifetimeCounter values[] = { 0, 1, 2, 3, 4 };
 	const int constructed = LifetimeCounter::constructed + LifetimeCounter::copied + LifetimeCounter::moved;
 
-	LifetimeCounter* result = DreamSTL::MoveForward(values + 1, values + 5, values);
+	LifetimeCounter* result = DreamTL::MoveForward(values + 1, values + 5, values);
 	CHECK(result == values + 4);
 	CHECK(values[0] == 1 && values[1] == 2 && values[2] == 3 && values[3] == 4);
 	CHECK(values[4] == LifetimeCounter::MovedFromValue);
@@ -155,7 +155,7 @@ TEST(MoveForward, OverlappingNonTrivial)
 TEST(MoveForward, EmptyRange)
 {
 	int values[] = { 1, 2 };
-	CHECK(DreamSTL::MoveForward(values + 2, values + 2, values) == values);
+	CHECK(DreamTL::MoveForward(values + 2, values + 2, values) == values);
 	CHECK(values[0] == 1 && values[1] == 2);
 }
 
@@ -170,12 +170,12 @@ TEST(Equal, DetectsDifferenceAtEveryPosition)
 		std::vector<int> a(static_cast<std::size_t>(length) + 1, 5);
 		std::vector<int> b = a;
 		b.back() = 9;                 // 범위 바로 바깥의 차이는 무시해야 한다
-		ok = ok && DreamSTL::Equal(a.data(), a.data() + length, b.data());
+		ok = ok && DreamTL::Equal(a.data(), a.data() + length, b.data());
 
 		for (int i = 0; i < length; ++i)
 		{
 			b[static_cast<std::size_t>(i)] = 6;
-			ok = ok && !DreamSTL::Equal(a.data(), a.data() + length, b.data());
+			ok = ok && !DreamTL::Equal(a.data(), a.data() + length, b.data());
 			b[static_cast<std::size_t>(i)] = 5;
 		}
 	}
@@ -188,8 +188,8 @@ TEST(Equal, FloatUsesOperatorEqual)
 	const float plusZero[] = { 0.0f };
 	const float minusZero[] = { -0.0f };
 	const float nans[] = { nan };
-	CHECK(DreamSTL::Equal(plusZero, plusZero + 1, minusZero));   // 비트는 다르지만 같다
-	CHECK(!DreamSTL::Equal(nans, nans + 1, nans));               // 비트는 같지만 다르다
+	CHECK(DreamTL::Equal(plusZero, plusZero + 1, minusZero));   // 비트는 다르지만 같다
+	CHECK(!DreamTL::Equal(nans, nans + 1, nans));               // 비트는 같지만 다르다
 }
 
 TEST(Equal, StructIgnoresPadding)
@@ -205,18 +205,18 @@ TEST(Equal, StructIgnoresPadding)
 	std::memset(&b, 0xFF, sizeof(b));
 	a.c = b.c = 'x';
 	a.i = b.i = 7;
-	CHECK(DreamSTL::Equal(&a, &a + 1, &b));
+	CHECK(DreamTL::Equal(&a, &a + 1, &b));
 }
 
 TEST(Equal, NonTrivialAndEmpty)
 {
 	const std::string a[] = { "a", "b" };
 	const std::string b[] = { "a", "c" };
-	CHECK(DreamSTL::Equal(a, a + 1, b));
-	CHECK(!DreamSTL::Equal(a, a + 2, b));
+	CHECK(DreamTL::Equal(a, a + 1, b));
+	CHECK(!DreamTL::Equal(a, a + 2, b));
 
 	const int* null = nullptr;
-	CHECK(DreamSTL::Equal(null, null, null));
+	CHECK(DreamTL::Equal(null, null, null));
 }
 
 namespace
@@ -224,10 +224,10 @@ namespace
 	constexpr int Numbers[] = { 3, 1, 4, 1, 5, 9, 2, 6, 5, 9 };
 	constexpr const int* NumbersEnd = Numbers + 10;
 
-	static_assert(DreamSTL::FindIf(Numbers, NumbersEnd, [](int _value) { return _value > 4; }) == Numbers + 4);
-	static_assert(DreamSTL::Count(Numbers, NumbersEnd, 9) == 2);
-	static_assert(DreamSTL::MinElement(Numbers, NumbersEnd) == Numbers + 1);
-	static_assert(DreamSTL::MaxElement(Numbers, NumbersEnd) == Numbers + 5);
+	static_assert(DreamTL::FindIf(Numbers, NumbersEnd, [](int _value) { return _value > 4; }) == Numbers + 4);
+	static_assert(DreamTL::Count(Numbers, NumbersEnd, 9) == 2);
+	static_assert(DreamTL::MinElement(Numbers, NumbersEnd) == Numbers + 1);
+	static_assert(DreamTL::MaxElement(Numbers, NumbersEnd) == Numbers + 5);
 
 	struct Item { int key; int order; };
 }
@@ -238,17 +238,17 @@ TEST(FindIf, EveryPosition)
 	for (int i = 0; i < 8; ++i)
 	{
 		values[i] = 1;
-		int* found = DreamSTL::FindIf(values, values + 8, [](int _value) { return _value == 1; });
+		int* found = DreamTL::FindIf(values, values + 8, [](int _value) { return _value == 1; });
 		CHECK(found == values + i);
 		*found = 0;   // const가 아닌 구간에서 찾으면 바꿀 수 있다
 	}
-	CHECK(DreamSTL::FindIf(values, values + 8, [](int _value) { return _value == 1; }) == values + 8);
+	CHECK(DreamTL::FindIf(values, values + 8, [](int _value) { return _value == 1; }) == values + 8);
 }
 
 TEST(FindIf, StopsAtFirstMatch)
 {
 	int callCount = 0;
-	const int* found = DreamSTL::FindIf(Numbers, NumbersEnd, [&](int _value) { ++callCount; return _value == 4; });
+	const int* found = DreamTL::FindIf(Numbers, NumbersEnd, [&](int _value) { ++callCount; return _value == 4; });
 	CHECK(found == Numbers + 2);
 	CHECK(callCount == 3);
 }
@@ -258,14 +258,14 @@ TEST(AnyOfAllOf, Results)
 	const auto isPositive = [](int _value) { return _value > 0; };
 	const auto isNine = [](int _value) { return _value == 9; };
 	const auto isTen = [](int _value) { return _value == 10; };
-	CHECK(DreamSTL::AnyOf(Numbers, NumbersEnd, isNine));
-	CHECK(!DreamSTL::AnyOf(Numbers, NumbersEnd, isTen));
-	CHECK(DreamSTL::AllOf(Numbers, NumbersEnd, isPositive));
-	CHECK(!DreamSTL::AllOf(Numbers, NumbersEnd, isNine));
+	CHECK(DreamTL::AnyOf(Numbers, NumbersEnd, isNine));
+	CHECK(!DreamTL::AnyOf(Numbers, NumbersEnd, isTen));
+	CHECK(DreamTL::AllOf(Numbers, NumbersEnd, isPositive));
+	CHECK(!DreamTL::AllOf(Numbers, NumbersEnd, isNine));
 
 	// 마지막 원소만 맞거나 어긋날 때
-	CHECK(DreamSTL::AnyOf(Numbers + 6, NumbersEnd, isNine));
-	CHECK(!DreamSTL::AllOf(Numbers + 6, NumbersEnd, [](int _value) { return _value < 9; }));
+	CHECK(DreamTL::AnyOf(Numbers + 6, NumbersEnd, isNine));
+	CHECK(!DreamTL::AllOf(Numbers + 6, NumbersEnd, [](int _value) { return _value < 9; }));
 }
 
 TEST(AnyOfAllOf, EmptyRange)
@@ -273,12 +273,12 @@ TEST(AnyOfAllOf, EmptyRange)
 	const auto always = [](int) { return true; };
 	const auto never = [](int) { return false; };
 	const int* none = nullptr;
-	CHECK(!DreamSTL::AnyOf(none, none, always));
-	CHECK(DreamSTL::AllOf(none, none, never));
-	CHECK(DreamSTL::FindIf(none, none, always) == none);
-	CHECK(DreamSTL::Count(none, none, 1) == 0);
-	CHECK(DreamSTL::MinElement(none, none) == none);
-	CHECK(DreamSTL::MaxElement(none, none) == none);
+	CHECK(!DreamTL::AnyOf(none, none, always));
+	CHECK(DreamTL::AllOf(none, none, never));
+	CHECK(DreamTL::FindIf(none, none, always) == none);
+	CHECK(DreamTL::Count(none, none, 1) == 0);
+	CHECK(DreamTL::MinElement(none, none) == none);
+	CHECK(DreamTL::MaxElement(none, none) == none);
 }
 
 TEST(MinMaxElement, FirstOfEqualsLikeStd)
@@ -295,8 +295,8 @@ TEST(MinMaxElement, FirstOfEqualsLikeStd)
 			items[i] = { static_cast<int>(state >> 16) % 6, i };
 		}
 		const auto isLess = [](const Item& _a, const Item& _b) { return _a.key < _b.key; };
-		isSame &= DreamSTL::MinElement(items, items + size, isLess) == std::min_element(items, items + size, isLess);
-		isSame &= DreamSTL::MaxElement(items, items + size, isLess) == std::max_element(items, items + size, isLess);
+		isSame &= DreamTL::MinElement(items, items + size, isLess) == std::min_element(items, items + size, isLess);
+		isSame &= DreamTL::MaxElement(items, items + size, isLess) == std::max_element(items, items + size, isLess);
 	}
 	CHECK(isSame);
 }

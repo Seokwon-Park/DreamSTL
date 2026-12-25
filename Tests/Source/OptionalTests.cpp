@@ -1,14 +1,14 @@
 // Tests/Source/OptionalTests.cpp
 #include <type_traits>
 
-#include "DreamSTL/Array.h"
-#include "DreamSTL/Optional.h"
-#include "DreamSTL/String.h"
-#include "DreamSTL/UniquePtr.h"
+#include "DreamTL/Array.h"
+#include "DreamTL/Optional.h"
+#include "DreamTL/String.h"
+#include "DreamTL/UniquePtr.h"
 #include "TestFramework.h"
 
-using DreamSTL::Optional;
-using DreamSTL::String;
+using DreamTL::Optional;
+using DreamTL::String;
 
 namespace
 {
@@ -49,7 +49,7 @@ namespace
 	static_assert(sizeof(Optional<float>) == 8);
 
 	// 담은 타입이 못 하는 일은 Optional도 못 한다
-	using Unique = DreamSTL::UniquePtr<int>;
+	using Unique = DreamTL::UniquePtr<int>;
 	static_assert(!std::is_copy_constructible_v<Optional<Unique>> && !std::is_copy_assignable_v<Optional<Unique>>);
 	static_assert(std::is_nothrow_move_constructible_v<Optional<Unique>> && std::is_nothrow_move_assignable_v<Optional<Unique>>);
 	static_assert(!std::is_copy_constructible_v<Optional<Pinned>> && !std::is_move_constructible_v<Optional<Pinned>>);
@@ -115,10 +115,10 @@ TEST(Optional, CopyAndMove)
 		a = none;                      // 없음 <- 없음
 		CHECK(!a);
 
-		Optional<Counted> c = DreamSTL::Move(b);
+		Optional<Counted> c = DreamTL::Move(b);
 		CHECK(Has(c, 2));
 		CHECK(Has(b, -1));   // 옮긴 뒤에도 남은 값이 있다
-		a = DreamSTL::Move(c);
+		a = DreamTL::Move(c);
 		CHECK(Has(a, 2));
 
 		const Optional<Counted>& self = a;
@@ -139,7 +139,7 @@ TEST(Optional, Access)
 	const Optional<String>& constName = name;
 	CHECK(constName->Size() == 41);
 
-	const String taken = *DreamSTL::Move(name);
+	const String taken = *DreamTL::Move(name);
 	CHECK(taken.Size() == 41);
 	CHECK(name->IsEmpty());
 
@@ -155,7 +155,7 @@ TEST(Optional, ValueOr)
 	name = String("player");
 	CHECK(name.ValueOr("nobody") == "player");
 	CHECK(*name == "player");
-	CHECK(DreamSTL::Move(name).ValueOr("nobody") == "player");
+	CHECK(DreamTL::Move(name).ValueOr("nobody") == "player");
 	CHECK(name->IsEmpty());
 }
 
@@ -170,11 +170,11 @@ TEST(Optional, FalseIsAlsoAValue)
 
 TEST(Optional, MoveOnlyAndPinned)
 {
-	Optional<Unique> pointer = DreamSTL::MakeUnique<int>(3);
-	Optional<Unique> other = DreamSTL::Move(pointer);
+	Optional<Unique> pointer = DreamTL::MakeUnique<int>(3);
+	Optional<Unique> other = DreamTL::Move(pointer);
 	CHECK(**other == 3);
 	CHECK(pointer.HasValue() && *pointer == nullptr);
-	const Unique taken = *DreamSTL::Move(other);
+	const Unique taken = *DreamTL::Move(other);
 	CHECK(*taken == 3);
 
 	Optional<Pinned> pinned;       // 복사도 이동도 안 되는 타입은 Emplace로 만든다
@@ -195,7 +195,7 @@ TEST(Optional, StaysEmptyWhenCreationThrows)
 TEST(Optional, InArray)
 {
 	{
-		DreamSTL::Array<Optional<Counted>> values;
+		DreamTL::Array<Optional<Counted>> values;
 		for (int i = 0; i < 50; ++i) values.Add(i % 3 == 0 ? Optional<Counted>() : Optional<Counted>(Counted(i)));
 		values.RemoveAt(0);
 

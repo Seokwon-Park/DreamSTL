@@ -7,18 +7,18 @@
 #include <utility>
 #include <vector>
 
-#include "DreamSTL/Array.h"
-#include "DreamSTL/SharedPtr.h"
+#include "DreamTL/Array.h"
+#include "DreamTL/SharedPtr.h"
 #include "LifetimeCounter.h"
 #include "TestFramework.h"
 
-using DreamSTL::MakeShared;
-using DreamSTL::MakeUnique;
-using DreamSTL::SharedPtr;
-using DreamSTL::UniquePtr;
-using DreamSTL::WeakPtr;
-using DreamSTL::Test::LifetimeCounter;
-using DreamSTL::Test::LifetimeScope;
+using DreamTL::MakeShared;
+using DreamTL::MakeUnique;
+using DreamTL::SharedPtr;
+using DreamTL::UniquePtr;
+using DreamTL::WeakPtr;
+using DreamTL::Test::LifetimeCounter;
+using DreamTL::Test::LifetimeScope;
 
 namespace
 {
@@ -391,7 +391,7 @@ TEST(SharedPtr, HashAndArray)
 	CHECK(hasher(a) == hasher(b) && hasher(a) == std::hash<LifetimeCounter*>{}(a.Get()));
 	CHECK(hasher(CounterPtr()) == hasher(nullptr));
 
-	DreamSTL::Array<CounterPtr> items;
+	DreamTL::Array<CounterPtr> items;
 	for (int i = 0; i < 20; ++i) items.Add(a);     // 재할당을 여러 번 거친다
 	CHECK(a.UseCount() == 22);
 	items.RemoveAt(3);

@@ -3,25 +3,25 @@
 #   cmake --build Build/CMake --config Debug
 #   ctest --test-dir Build/CMake -C Debug --output-on-failure
 cmake_minimum_required(VERSION 3.20)
-project(DreamSTLTests CXX)
+project(DreamTLTests CXX)
 
 file(GLOB SOURCES CONFIGURE_DEPENDS Source/*.cpp)
-add_executable(DreamSTLTests ${SOURCES})
+add_executable(DreamTLTests ${SOURCES})
 
-target_compile_features(DreamSTLTests PRIVATE cxx_std_20)
-target_include_directories(DreamSTLTests PRIVATE ../Include)
+target_compile_features(DreamTLTests PRIVATE cxx_std_20)
+target_include_directories(DreamTLTests PRIVATE ../Include)
 
 if(MSVC)
-	target_compile_options(DreamSTLTests PRIVATE /W4 /WX /utf-8 /permissive- /Zc:__cplusplus /MP)
+	target_compile_options(DreamTLTests PRIVATE /W4 /WX /utf-8 /permissive- /Zc:__cplusplus /MP)
 else()
-	target_compile_options(DreamSTLTests PRIVATE -Wall -Wextra -Werror
+	target_compile_options(DreamTLTests PRIVATE -Wall -Wextra -Werror
 		-Wno-range-loop-construct) # 복사하며 순회하는 것도 테스트한다
 	option(SANITIZE "Address, UndefinedBehavior 검사" ON)
 	if(SANITIZE)
-		target_compile_options(DreamSTLTests PRIVATE -fsanitize=address,undefined -fno-sanitize-recover=all)
-		target_link_options(DreamSTLTests PRIVATE -fsanitize=address,undefined)
+		target_compile_options(DreamTLTests PRIVATE -fsanitize=address,undefined -fno-sanitize-recover=all)
+		target_link_options(DreamTLTests PRIVATE -fsanitize=address,undefined)
 	endif()
 endif()
 
 enable_testing()
-add_test(NAME DreamSTLTests COMMAND DreamSTLTests)
+add_test(NAME DreamTLTests COMMAND DreamTLTests)

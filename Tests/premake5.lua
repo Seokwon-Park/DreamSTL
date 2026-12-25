@@ -1,4 +1,4 @@
-project "DreamSTL.Tests"
+project "DreamTL.Tests"
 	kind "ConsoleApp"
 	language "C++"
 	cppdialect "C++20"

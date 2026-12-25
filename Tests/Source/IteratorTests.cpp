@@ -5,12 +5,12 @@
 #include <iterator>
 #include <type_traits>
 
-#include "DreamSTL/Array.h"
-#include "DreamSTL/Iterator.h"
-#include "DreamSTL/List.h"
+#include "DreamTL/Array.h"
+#include "DreamTL/Iterator.h"
+#include "DreamTL/List.h"
 #include "TestFramework.h"
 
-using namespace DreamSTL;
+using namespace DreamTL;
 
 namespace
 {

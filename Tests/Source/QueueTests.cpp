@@ -12,19 +12,19 @@
 #include <string>
 #include <utility>
 
-#include "DreamSTL/HashMap.h"
-#include "DreamSTL/Queue.h"
+#include "DreamTL/HashMap.h"
+#include "DreamTL/Queue.h"
 #include "LifetimeCounter.h"
 #include "TestFramework.h"
 
-using DreamSTL::Queue;
-using DreamSTL::Test::LifetimeCounter;
-using DreamSTL::Test::LifetimeScope;
+using DreamTL::Queue;
+using DreamTL::Test::LifetimeCounter;
+using DreamTL::Test::LifetimeScope;
 
 namespace
 {
 	// 할당과 해제의 횟수, 바이트 수가 맞는지 세는 할당자
-	struct CountingAllocator : DreamSTL::DefaultAllocator
+	struct CountingAllocator : DreamTL::DefaultAllocator
 	{
 		static inline int allocations = 0;
 		static inline int liveBlocks = 0;
@@ -305,7 +305,7 @@ TEST(Queue, CommandCanEnqueue)
 TEST(Queue, InsideHashMap)
 {
 	// 엔진의 리소스 풀과 같은 모양: 키마다 이동 전용 원소의 큐
-	DreamSTL::HashMap<int, Queue<std::unique_ptr<int>>> map;
+	DreamTL::HashMap<int, Queue<std::unique_ptr<int>>> map;
 	for (int i = 0; i < 300; ++i) map[i % 30].Enqueue(std::make_unique<int>(i));
 	for (int i = 0; i < 300; ++i) CHECK(*map[i % 30].Dequeue() == i);
 	for (auto& [key, queue] : map) CHECK(queue.IsEmpty());

@@ -5,13 +5,13 @@
 #include <type_traits>
 #include <unordered_set>
 
-#include "DreamSTL/HashSet.h"
+#include "DreamTL/HashSet.h"
 #include "LifetimeCounter.h"
 #include "TestFramework.h"
 
-using DreamSTL::HashSet;
-using DreamSTL::Test::LifetimeCounter;
-using DreamSTL::Test::LifetimeScope;
+using DreamTL::HashSet;
+using DreamTL::Test::LifetimeCounter;
+using DreamTL::Test::LifetimeScope;
 
 namespace
 {

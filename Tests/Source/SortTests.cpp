@@ -6,12 +6,12 @@
 #include <string>
 #include <vector>
 
-#include "DreamSTL/Algorithm.h"
+#include "DreamTL/Algorithm.h"
 #include "LifetimeCounter.h"
 #include "TestFramework.h"
 
-using DreamSTL::Test::LifetimeCounter;
-using DreamSTL::Test::LifetimeScope;
+using DreamTL::Test::LifetimeCounter;
+using DreamTL::Test::LifetimeScope;
 
 namespace
 {
@@ -21,7 +21,7 @@ namespace
 	{
 		std::vector<T> expected = _values;
 		std::sort(expected.begin(), expected.end(), _compare);
-		DreamSTL::Sort(_values.data(), _values.data() + _values.size(), _compare);
+		DreamTL::Sort(_values.data(), _values.data() + _values.size(), _compare);
 		return _values == expected;
 	}
 
@@ -90,7 +90,7 @@ TEST(Sort, HeapSortAlone)
 	{
 		std::vector<int> expected = p;
 		std::sort(expected.begin(), expected.end());
-		DreamSTL::Detail::HeapSort(p.data(), p.data() + p.size(), less);
+		DreamTL::Detail::HeapSort(p.data(), p.data() + p.size(), less);
 		ok = ok && p == expected;
 	}
 	CHECK(ok);
@@ -117,7 +117,7 @@ TEST(Sort, WorstCaseStaysFast)
 		else if (at(_b) == unset) candidate = _b;
 		return at(_a) < at(_b);
 	};
-	DreamSTL::Sort(items.data(), items.data() + n, adversary);
+	DreamTL::Sort(items.data(), items.data() + n, adversary);
 
 	CHECK(std::is_sorted(items.begin(), items.end(), [&](int _a, int _b) { return at(_a) < at(_b); }));
 	CHECK(comparisons < 300'000);     // n^2 / 4는 약 420만
@@ -132,7 +132,7 @@ TEST(Sort, NonTrivialLifetime)
 	for (int i = 0; i < 500; ++i) values.emplace_back(static_cast<int>(random() % 1000));
 	const int copied = LifetimeCounter::copied;
 
-	DreamSTL::Sort(values.data(), values.data() + values.size());
+	DreamTL::Sort(values.data(), values.data() + values.size());
 	CHECK(std::is_sorted(values.begin(), values.end()));
 	CHECK(values.front().value >= 0);                   // 이동되고 남은 빈 껍데기(-1)가 없어야 함
 	CHECK(LifetimeCounter::alive == 500);
@@ -150,7 +150,7 @@ TEST(Sort, MoveOnlyAndString)
 		strings.push_back(std::string(20, 'x') + std::to_string(random() % 1000));
 	}
 	auto less = [](const std::unique_ptr<int>& _a, const std::unique_ptr<int>& _b) { return *_a < *_b; };
-	DreamSTL::Sort(pointers.data(), pointers.data() + pointers.size(), less);
+	DreamTL::Sort(pointers.data(), pointers.data() + pointers.size(), less);
 	CHECK(std::is_sorted(pointers.begin(), pointers.end(), less));
 	CHECK(MatchesStdSort(strings));
 }
@@ -158,6 +158,6 @@ TEST(Sort, MoveOnlyAndString)
 TEST(Sort, EmptyRange)
 {
 	int* null = nullptr;
-	DreamSTL::Sort(null, null);
+	DreamTL::Sort(null, null);
 	CHECK(true);
 }

@@ -6,12 +6,12 @@
 #include <type_traits>
 #include <utility>
 
-#include "DreamSTL/String.h"
+#include "DreamTL/String.h"
 #include "TestFramework.h"
 
-using DreamSTL::BasicString;
-using DreamSTL::String;
-using DreamSTL::StringView;
+using DreamTL::BasicString;
+using DreamTL::String;
+using DreamTL::StringView;
 
 namespace
 {

@@ -13,18 +13,18 @@
 #include <string>
 #include <utility>
 
-#include "DreamSTL/List.h"
+#include "DreamTL/List.h"
 #include "LifetimeCounter.h"
 #include "TestFramework.h"
 
-using DreamSTL::List;
-using DreamSTL::Test::LifetimeCounter;
-using DreamSTL::Test::LifetimeScope;
+using DreamTL::List;
+using DreamTL::Test::LifetimeCounter;
+using DreamTL::Test::LifetimeScope;
 
 namespace
 {
 	// 할당과 해제의 횟수, 바이트 수가 맞는지 세는 할당자
-	struct CountingAllocator : DreamSTL::DefaultAllocator
+	struct CountingAllocator : DreamTL::DefaultAllocator
 	{
 		static inline int allocations = 0;
 		static inline int liveBlocks = 0;

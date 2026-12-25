@@ -5,10 +5,10 @@
 #include <limits>
 #include <string>
 
-#include "DreamSTL/Format.h"
+#include "DreamTL/Format.h"
 #include "TestFramework.h"
 
-using namespace DreamSTL;
+using namespace DreamTL;
 
 namespace
 {
@@ -25,7 +25,7 @@ namespace
 
 // 형식까지 원소에 넘기는 타입
 template<>
-struct DreamSTL::Formatter<Point>
+struct DreamTL::Formatter<Point>
 {
 	static constexpr bool Accepts(const FormatSpec& _spec) { return Formatter<float>::Accepts(_spec); }
 
@@ -41,7 +41,7 @@ struct DreamSTL::Formatter<Point>
 
 // Write만 있는 타입
 template<>
-struct DreamSTL::Formatter<Tag>
+struct DreamTL::Formatter<Tag>
 {
 	static void Write(String& _out, const Tag&, const FormatSpec&) { FormatTo(_out, "<{}>", "tag"); }
 };

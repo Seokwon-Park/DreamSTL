@@ -5,17 +5,17 @@
 #include <type_traits>
 #include <utility>
 
-#include "DreamSTL/Array.h"
-#include "DreamSTL/Function.h"
-#include "DreamSTL/Queue.h"
-#include "DreamSTL/UniquePtr.h"
+#include "DreamTL/Array.h"
+#include "DreamTL/Function.h"
+#include "DreamTL/Queue.h"
+#include "DreamTL/UniquePtr.h"
 #include "LifetimeCounter.h"
 #include "TestFramework.h"
 
-using DreamSTL::Function;
-using DreamSTL::UniqueFunction;
-using DreamSTL::Test::LifetimeCounter;
-using DreamSTL::Test::LifetimeScope;
+using DreamTL::Function;
+using DreamTL::UniqueFunction;
+using DreamTL::Test::LifetimeCounter;
+using DreamTL::Test::LifetimeScope;
 
 namespace
 {
@@ -216,7 +216,7 @@ static void CheckLifetime()
 	g.Reset();
 	CHECK(LifetimeCounter::alive == 0 && !g);
 
-	DreamSTL::Array<FunctionType<int()>> array;   // 재할당되며 여러 번 옮겨진다
+	DreamTL::Array<FunctionType<int()>> array;   // 재할당되며 여러 번 옮겨진다
 	for (int i = 0; i < 100; ++i)
 		array.Add([counter = LifetimeCounter(i), pad = Pad{}] { return counter.value + pad.bytes[0]; });
 	array.RemoveAt(0);
@@ -290,11 +290,11 @@ TEST(Function, AssignFromInsideTarget)
 TEST(UniqueFunction, MoveOnlyTarget)
 {
 	LifetimeScope scope;
-	auto counter = DreamSTL::MakeUnique<LifetimeCounter>(3);
+	auto counter = DreamTL::MakeUnique<LifetimeCounter>(3);
 	UniqueFunction<int()> f = [counter = std::move(counter)] { return counter->value; };
 	CHECK(f() == 3);
 
-	DreamSTL::Queue<UniqueFunction<int()>> queue;   // 렌더 명령처럼 넣고 꺼내 부른다
+	DreamTL::Queue<UniqueFunction<int()>> queue;   // 렌더 명령처럼 넣고 꺼내 부른다
 	queue.Enqueue(std::move(f));
 	auto command = queue.Dequeue();
 	CHECK(command() == 3 && LifetimeCounter::alive == 1);
